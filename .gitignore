@@ -19,3 +19,7 @@ video/*.mp4
 # OS
 .DS_Store
 Thumbs.db
+
+# Gói dữ liệu để upload Google Drive (việc 1.3)
+data_raw.zip
+.pytest_cache/
