@@ -1,6 +1,6 @@
 # Lab 01 – Dự đoán mức tiêu hao nhiên liệu ô tô bằng Linear Regression
 
-**Nhóm:** [Group ID] — [Tên thành viên 1], [Tên thành viên 2], [Tên thành viên 3], [Tên thành viên 4], [Tên thành viên 5]
+**Nhóm:** [Group ID] — Trần Đình Khoa (24127426), Nguyễn Trung Hiếu (24127370), Trịnh Tấn Phát (24127485), Lê Minh Đức (24127025), Lại Minh Thông (24127127)
 
 ## Bài toán
 Dự đoán mức tiêu hao nhiên liệu kết hợp (`Combined (L/100 km)`) của ô tô từ các thông số kỹ thuật:
@@ -17,7 +17,7 @@ Group_ID/
 ├── requirements.txt          # Thư viện cần cài
 ├── .gitignore
 ├── data/
-│   ├── DATA_SOURCE.md        # Nguồn dữ liệu, link Google Drive
+│   ├── DATA_SOURCE.md        # Nguồn dữ liệu và cách nộp dữ liệu
 │   ├── raw/                  # File CSV gốc tải từ open.canada.ca (không sửa)
 │   └── processed/            # Dữ liệu đã ghép và làm sạch
 ├── notebooks/

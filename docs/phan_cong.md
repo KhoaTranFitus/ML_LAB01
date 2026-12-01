@@ -1,27 +1,61 @@
 # Phân công và tiến độ
 
-| # | Việc | Phụ trách | Hạn | Trạng thái |
-|---|---|---|---|---|
-| 1.1 | Tạo repo GitHub | [Tên] | [ngày] | ☐ |
-| 1.2 | Tải và ghép dữ liệu 2021–2025 | [Tên] | [ngày] | ☐ |
-| 1.3 | Upload dữ liệu lên Google Drive công khai | [Tên] | [ngày] | ☐ |
-| 1.4 | Mô tả dữ liệu (notebook 01) | [Tên] | [ngày] | ☐ |
-| 1.5 | EDA (notebook 02) | [Tên] | [ngày] | ☐ |
-| 1.6 | src/common.py, src/features.py | [Tên] | [ngày] | ☐ |
-| 1.7 | Họp chốt thiết kế M3–M5 | Cả nhóm | [ngày] | ☐ |
-| 2.1 | M1 (notebook 03) | [Tên] | [ngày] | ☐ |
-| 2.2 | M2 (notebook 04) | [Tên] | [ngày] | ☐ |
-| 2.3 | M3 (notebook 05) | [Tên] | [ngày] | ☐ |
-| 2.4 | M4 (notebook 06) | [Tên] | [ngày] | ☐ |
-| 2.5 | M5 (notebook 07) | [Tên] | [ngày] | ☐ |
-| 2.6 | Cross-validation, bảng so sánh | [Tên] | [ngày] | ☐ |
-| 2.7 | Lưu model tốt nhất | [Tên] | [ngày] | ☐ |
-| 3.1 | Diễn giải từng model | Từng người | [ngày] | ☐ |
-| 3.2 | Biểu đồ residual | [Tên] | [ngày] | ☐ |
-| 3.3 | App Streamlit | [Tên] | [ngày] | ☐ |
-| 3.4 | Thử app với xe bán ở Việt Nam | [Tên] | [ngày] | ☐ |
-| 3.5 | requirements.txt, test cài đặt | [Tên] | [ngày] | ☐ |
-| 4.1 | Ghép báo cáo PDF | [Tên] | [ngày] | ☐ |
-| 4.2 | Video demo | [Tên] | [ngày] | ☐ |
-| 4.3 | Đọc chéo báo cáo | Cả nhóm | [ngày] | ☐ |
-| 4.4 | Nén zip, kiểm tra link, nộp | [Tên] | [ngày] | ☐ |
+## Thành viên
+
+| MSSV | Họ tên | Model |
+|---|---|---|
+| 24127426 | Trần Đình Khoa | M1, so sánh và chọn model chính |
+| 24127370 | Nguyễn Trung Hiếu | M2 |
+| 24127485 | Trịnh Tấn Phát | M3 |
+| 24127025 | Lê Minh Đức | M4 |
+| 24127127 | Lại Minh Thông | M5 |
+
+## Tuần 1 – Dữ liệu và EDA
+
+| # | Việc | Phụ trách | Trạng thái |
+|---|---|---|---|
+| 1.1 | Khởi tạo repo | Trần Đình Khoa | ☑ |
+| 1.2 | Đọc và ghép dữ liệu 2021–2025 | Trần Đình Khoa | ☑ |
+| 1.3 | Ghi nguồn dữ liệu và cách nộp (nộp kèm thư mục `data/`) | Trần Đình Khoa | ☑ |
+| 1.4 | Mô tả dữ liệu (notebook 01) | Trần Đình Khoa | ☑ |
+| 1.5 | EDA (notebook 02) | Trần Đình Khoa | ☑ |
+| 1.6 | `src/common.py`, `src/features.py` | Trần Đình Khoa | ☑ |
+| 1.7 | Họp chốt 5 model và các câu hỏi mở (`week1_summary.md` mục 4) | Cả nhóm | ☐ |
+
+## Tuần 2 – Xây dựng và đánh giá model
+
+Thiết kế chi tiết: `week1_summary.md` mục 3. BASE = `engine_size_l`, `cylinders`, `gears`, `model_year` + one-hot `fuel_type`, `trans_type`, `vehicle_group`.
+
+| # | Việc | Phụ trách | Notebook | Hạn | Trạng thái |
+|---|---|---|---|---|---|
+| 2.1 | M1 – Baseline: `comb_l100 ~ engine_size_l` | Trần Đình Khoa | `03_model_M1` | [ngày] | ☐ |
+| 2.2 | M2 – Đầy đủ: `comb_l100 ~ BASE` | Nguyễn Trung Hiếu | `04_model_M2` | [ngày] | ☐ |
+| 2.3 | M3 – Bỏ xi-lanh: BASE bỏ `cylinders` | Trịnh Tấn Phát | `05_model_M3` | [ngày] | ☐ |
+| 2.4 | M4 – Log target: `log(comb_l100) ~ BASE` | Lê Minh Đức | `06_model_M4` | [ngày] | ☐ |
+| 2.5 | M5 – Tương tác: BASE + `engine_size_l × vehicle_group` | Lại Minh Thông | `07_model_M5` | [ngày] | ☐ |
+| 2.6 | Bảng so sánh, chọn và lưu model chính | Trần Đình Khoa | `08_comparison_interpretation` | [ngày] | ☐ |
+
+**Thứ tự:** M1 làm trước để thống nhất cấu trúc notebook → M2 dựng pipeline BASE → M3, M4, M5 dùng lại pipeline của M2, làm song song.
+
+### Mỗi notebook model phải có
+
+1. **Thiết kế và lý do:** công thức, feature, số liệu hoặc biểu đồ EDA làm căn cứ.
+2. **Dữ liệu chung:** `preprocess(load_raw(), save=False)` và `split()` từ `src/common.py`; không tự chia lại dữ liệu.
+3. **Mã hóa chung:** one-hot bỏ nhóm tham chiếu `fuel_type = X`, `trans_type = A`, `vehicle_group = small_car`; không dùng `is_cvt` cùng `trans_type`.
+4. **Đánh giá trên tập test:** `evaluate()` (MAE, MSE, RMSE, R²), trên đơn vị L/100 km.
+5. **Cross-validation trên tập train:** `KFold(n_splits=5, shuffle=True, random_state=42)`, RMSE trung bình ± độ lệch chuẩn.
+6. **Hệ số:** bảng hệ số (nên dùng `statsmodels` để có p-value, khoảng tin cậy 95%) và diễn giải các hệ số chính.
+7. **Biểu đồ residual:** lưu `results/figures/<model>_residuals.png`.
+8. **Nhận xét:** trả lời câu hỏi của model, so với M1 (M3–M5 so thêm với M2), điểm mạnh, điểm yếu; chỉ dựa trên kết quả model và dữ liệu.
+9. **Bàn giao:** notebook chạy hết không lỗi; gửi một dòng kết quả cho người làm việc 2.6; thêm model vào `build_models()` trong `src/train.py`.
+
+## Tuần 3–4 – Ứng dụng, báo cáo, nộp bài (chưa phân công)
+
+| # | Việc | Phụ trách | Trạng thái |
+|---|---|---|---|
+| 3.1 | App Streamlit | | ☐ |
+| 3.2 | `requirements.txt`, test cài đặt | | ☐ |
+| 4.1 | Ghép báo cáo PDF | | ☐ |
+| 4.2 | Video demo | | ☐ |
+| 4.3 | Đọc chéo báo cáo | Cả nhóm | ☐ |
+| 4.4 | Nén `Group [Group-ID].zip` (dữ liệu, code, `requirements.txt`, video, báo cáo PDF) và nộp | | ☐ |
