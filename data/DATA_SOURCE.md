@@ -13,8 +13,11 @@
 
 File 2015–2024 đọc được bằng `utf-8`; file 2025 dùng `cp1252`.
 
-## Link Google Drive (công khai, giữ ít nhất 2 năm)
-[dán link vào đây — kiểm tra bằng trình duyệt ẩn danh trước khi nộp]
+## Cách nộp dữ liệu
+Dữ liệu gốc chưa tới 1 MB, nên **nộp kèm trực tiếp** thư mục `data/` trong file `Group [Group-ID].zip` (đề, mục 4: "a folder containing the dataset or a link to the dataset"). Không dùng link Google Drive, vì đề chỉ gợi ý Drive khi dữ liệu quá lớn và sẽ trừ 50% điểm nếu link không truy cập được.
+
+- `data/raw/`: 2 file CSV gốc, giữ nguyên như khi tải.
+- `data/processed/fuel_clean.csv`: dữ liệu đã ghép và làm sạch, tạo lại bằng `preprocess(load_raw())` trong `src/common.py`.
 
 ## Ghi chú
 - Số liệu đo theo quy trình thử nghiệm chuẩn của Canada, không phải mức tiêu hao thực tế trên đường.

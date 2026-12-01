@@ -11,12 +11,14 @@ from src.common import load_raw, preprocess, split, evaluate
 def build_models() -> dict:
     """Trả về dict {tên model: (danh sách feature, pipeline sklearn)}.
 
-    TODO: mỗi người thêm model của mình (thiết kế đã chốt trong notebook 03–07).
-      M1 – [Tên]: tiêu hao ~ engine size
-      M2 – [Tên]: M1 + cylinders, fuel type, trans_type, gears, vehicle group
-      M3 – [Tên]: M2 bỏ cylinders (kiểm tra đa cộng tuyến)
-      M4 – [Tên]: log(tiêu hao) ~ biến của M2
-      M5 – [Tên]: M2 + engine size² + tương tác
+    TODO: mỗi người thêm model của mình (thiết kế: docs/week1_summary.md mục 3).
+      BASE = engine_size_l, cylinders, gears, model_year
+             + one-hot fuel_type, trans_type, vehicle_group
+      M1 – Trần Đình Khoa:    comb_l100 ~ engine_size_l (baseline)
+      M2 – Nguyễn Trung Hiếu: comb_l100 ~ BASE
+      M3 – Trịnh Tấn Phát:    comb_l100 ~ BASE bỏ cylinders (kiểm tra đa cộng tuyến)
+      M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp trước khi evaluate)
+      M5 – Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l × vehicle_group
     """
     return {}
 

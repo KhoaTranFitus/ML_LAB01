@@ -6,7 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
 PROCESSED_FILE = PROCESSED_DIR / "fuel_clean.csv"
-MERGED_FILE = PROCESSED_DIR / "fuel_merged.csv"
 MODELS_DIR = ROOT / "models"
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"

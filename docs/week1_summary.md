@@ -54,7 +54,7 @@ Kết quả: `data/processed/fuel_clean.csv`, 4.228 dòng, 13 cột. `split()` c
 - **Độ cong nhỏ khi xét một biến:** thêm `engine_size_l²` đổi R² 0,6498 → 0,6560 (+0,0062), hệ số bậc hai −0,109 (notebook 02, mục 12.2).
 - **Hộp số và năm:** trung vị AV là 7,7 so với 10,9–11,9 ở các loại khác, số cấp không cho xu hướng tăng đều (`06_trans_vs_target.png`); trung bình theo năm chỉ dao động 11,09–11,32, hệ số khám phá −0,010/năm với p = 0,75 (`07_year_trend.png`).
 
-## 3. Đề xuất mô hình (D7)
+## 3. Năm mô hình đã chốt (D7)
 
 Tất cả là Linear Regression (OLS), dùng chung `load_raw()`, `preprocess()`, `split()`, `evaluate()`.
 
@@ -62,7 +62,7 @@ Quy ước chung:
 - One-hot nằm trong pipeline của từng model, bỏ một mức tham chiếu. Đề nghị cả nhóm dùng: `fuel_type = X`, `trans_type = A`, `vehicle_group = small_car`.
 - Không dùng `is_cvt` cùng với one-hot `trans_type` (N6).
 - Cross-validation: đề nghị `KFold(n_splits=5, shuffle=True, random_state=42)` trên tập train cho mọi model.
-- Số cột ghi dưới đây gồm cả hệ số chặn; đã kiểm tra ma trận thiết kế M1, M2, M3, M5, M6 trên tập train đủ hạng.
+- Số cột ghi dưới đây gồm cả hệ số chặn; đã kiểm tra ma trận thiết kế M1, M2, M3, M5 trên tập train đủ hạng.
 
 Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_type) + C(trans_type) + C(vehicle_group)`.
 
@@ -126,30 +126,6 @@ Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_t
 | Câu hỏi model trả lời | Tác động của dung tích có khác giữa các phân khúc khi đã tính các biến khác? |
 | Rủi ro | Nhiều hệ số, đa cộng tuyến tăng; `van` (n=69) ước lượng kém chắc chắn; độ dốc đơn biến có thể thu hẹp khi thêm biến khác |
 
-### M6 (dự phòng) – Bậc hai theo dung tích
-
-| Mục | Nội dung |
-|---|---|
-| Tên | M6 |
-| Công thức | `comb_l100 ~ BASE + engine_size_l²` |
-| Feature | M2 + `engine_size_l²` (19 cột) |
-| Biến đổi | Bình phương |
-| Căn cứ từ EDA | R² đơn biến +0,0062, hệ số bậc hai −0,109; phần dư trung bình của đường thẳng đổi dấu theo khoảng dung tích (mục 12.2) |
-| Câu hỏi model trả lời | Độ cong còn ý nghĩa khi đã có các biến khác không? |
-| Rủi ro | `engine_size_l` và bình phương cộng tuyến cao (có thể center trước khi bình phương); mức cải thiện đơn biến nhỏ |
-
-### M7 (dự phòng) – Log target + tương tác
-
-| Mục | Nội dung |
-|---|---|
-| Tên | M7 |
-| Công thức | `log(comb_l100) ~ BASE + engine_size_l:C(vehicle_group)` |
-| Feature | Như M5 (24 cột) |
-| Biến đổi | Log target + tương tác (`np.exp` trước khi tính chỉ số) |
-| Căn cứ từ EDA | Kết hợp `01_target_hist.png` và `10_engine_by_class.png` |
-| Câu hỏi model trả lời | Sau khi lấy log, độ dốc theo phân khúc có còn khác nhau không? |
-| Rủi ro | Khó diễn giải nhất; chỉ nên dùng nếu M4 và M5 đều cải thiện so với M2 |
-
 ### Các cặp so sánh trực tiếp
 
 | Cặp | Khác nhau duy nhất ở |
@@ -158,19 +134,23 @@ Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_t
 | M2 ↔ M3 | Có / không có `cylinders` |
 | M2 ↔ M4 | Biến đổi target (cùng feature; so trên L/100 km) |
 | M2 ↔ M5 | Tương tác |
-| M2 ↔ M6 | Bậc hai |
-| M4 ↔ M7 | Tương tác, trên thang log |
-| M5 ↔ M7 | Biến đổi target, cùng feature có tương tác |
 
-### Gợi ý phân công
+### Không làm, chỉ nhắc trong báo cáo
 
-| Thành viên | Model chính | Dự phòng (nếu kịp) |
-|---|---|---|
-| Thành viên 1 | M1 | – |
-| Thành viên 2 | M2 | – |
-| Thành viên 3 | M3 | – |
-| Thành viên 4 | M4 | M7 |
-| Thành viên 5 | M5 | M6 |
+- **Bậc hai theo dung tích:** EDA cho R² chỉ tăng 0,0062 (mục 12.2), không đủ lý do thành một model riêng.
+- **Ridge / Lasso:** hướng mở rộng cho đa cộng tuyến của M5, thêm nếu còn thời gian (chỉ cần đổi `LinearRegression` trong pipeline).
+
+### Phân công
+
+| Thành viên | Model |
+|---|---|
+| Trần Đình Khoa | M1, so sánh và chọn model chính |
+| Nguyễn Trung Hiếu | M2 |
+| Trịnh Tấn Phát | M3 |
+| Lê Minh Đức | M4 |
+| Lại Minh Thông | M5 |
+
+Chi tiết và tiêu chuẩn chung cho mỗi notebook: `docs/phan_cong.md`.
 
 ## 4. Câu hỏi còn mở
 
@@ -182,7 +162,7 @@ Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_t
 
 **Các quyết định tự chọn cần xác nhận:**
 
-- N1: commit trên nhánh `data_EDA`; remote `origin` có sẵn, chưa push; `TASK_WEEK1.md` chưa commit.
+- N1: commit trên nhánh `data_EDA`; remote `origin` có sẵn (nhánh đã được người dùng push); `TASK_WEEK1.md` chưa commit.
 - N2: file 2025 đã có cột năm.
 - N3: chuẩn hóa tên "Coupe".
 - N4: đổi "Sport utility vehicle" thành "SUV".
@@ -194,11 +174,9 @@ Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_t
 - N10, N11: `pytest.ini`, `.gitignore`, môi trường Python 3.13.
 - N12: cách trình bày biểu đồ 02 và 10.
 - N13: file CSV được commit vào git.
-- Ghi chú trong `src/train.py` vẫn mô tả M5 là "bậc hai + tương tác"; nếu chốt đề xuất trên thì cập nhật (bậc hai chuyển sang M6).
-
+- N14: nộp kèm thư mục `data/`, không dùng link Google Drive.
 ## 5. Việc người dùng cần làm
 
-1. Upload `data_raw.zip` (ở thư mục gốc dự án) lên Google Drive → Chia sẻ → **Bất kỳ ai có đường liên kết** → **Người xem** → dán link vào `data/DATA_SOURCE.md` → mở thử bằng cửa sổ ẩn danh.
-2. Kiểm tra `git config user.name` / `user.email` (đã có sẵn từ trước, Claude Code không đổi).
-3. Đưa code lên GitHub (D8): remote `origin` đã tồn tại, xem lại rồi `git push -u origin data_EDA`.
-4. Điền tên nhóm, tên thành viên và người phụ trách vào `README.md`, `docs/phan_cong.md`, đầu các notebook.
+1. Điền mã nhóm (Group ID) vào `README.md` và tên file nộp.
+2. Đọc lại, chạy lại và tự viết lại phần nhận xét: đề (mục 1) chỉ cho dùng AI để tham khảo, lạm dụng có thể bị trừ đến 50%.
+3. Nếu nộp link GitHub thay cho thư mục code, kiểm tra repo mở được bằng cửa sổ ẩn danh (link hỏng bị trừ 50% điểm).
