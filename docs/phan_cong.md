@@ -35,6 +35,8 @@ Thiết kế chi tiết: `week1_summary.md` mục 3. BASE = `engine_size_l`, `cy
 | 2.5 | M5 – Tương tác: BASE + `engine_size_l × vehicle_group` | Lại Minh Thông | `07_model_M5` | [ngày] | ☐ |
 | 2.6 | Bảng so sánh, chọn và lưu model chính | Trần Đình Khoa | `08_comparison_interpretation` | [ngày] | ☐ |
 
+**Lưu model chính (2.6):** lưu `models/best_model.pkl` dạng sklearn `Pipeline` (ColumnTransformer one-hot + LinearRegression) để `predict()` nhận DataFrame feature gốc và trả thẳng L/100 km. Nếu model chính là M4, bọc bằng `TransformedTargetRegressor(func=np.log, inverse_func=np.exp)`. App dùng file này trực tiếp (`docs/app_design.md` mục 5).
+
 **Thứ tự:** M1 làm trước để thống nhất cấu trúc notebook → M2 dựng pipeline BASE → M3, M4, M5 dùng lại pipeline của M2, làm song song.
 
 ### Mỗi notebook model phải có
@@ -51,11 +53,15 @@ Thiết kế chi tiết: `week1_summary.md` mục 3. BASE = `engine_size_l`, `cy
 
 ## Tuần 3–4 – Ứng dụng, báo cáo, nộp bài (chưa phân công)
 
-| # | Việc | Phụ trách | Trạng thái |
-|---|---|---|---|
-| 3.1 | App Streamlit | | ☐ |
-| 3.2 | `requirements.txt`, test cài đặt | | ☐ |
-| 4.1 | Ghép báo cáo PDF | | ☐ |
-| 4.2 | Video demo | | ☐ |
-| 4.3 | Đọc chéo báo cáo | Cả nhóm | ☐ |
-| 4.4 | Nén `Group [Group-ID].zip` (dữ liệu, code, `requirements.txt`, video, báo cáo PDF) và nộp | | ☐ |
+Thiết kế app: `docs/app_design.md`. Làm hết phần bắt buộc (khoảng 11 giờ), chạy thử, rồi mới làm phần tùy chọn.
+
+| # | Việc | Phụ trách | Giờ | Trạng thái |
+|---|---|---|---|---|
+| 3.1 | Khung chọn xe A/B (3 ô, phiên bản mặc định, Chỉnh thông số), câu so sánh, biểu đồ ① so sánh theo tên xe (mục 3, 4.1) | | 7 | ☐ |
+| 3.2 | Biểu đồ ② xu hướng theo dung tích (mục 4.2). Tùy chọn +2 giờ: tab theo phân khúc, nét đứt ngoài vùng dữ liệu (mục 4.2–4.3) | | 3 | ☐ |
+| 3.3 | Dòng sai số ±MAE và mục Thông tin model từ `comparison.csv` (mục 4.4) | | 1 | ☐ |
+| 3.4 | `requirements.txt`, test cài đặt trên máy sạch | | 2 | ☐ |
+| 4.1 | Ghép báo cáo PDF | | 4 | ☐ |
+| 4.2 | Video demo 2–3 phút: chọn 2 xe, chỉnh thông số, đọc 2 biểu đồ, sai số model | | 3 | ☐ |
+| 4.3 | Đọc chéo báo cáo | Cả nhóm | 3 | ☐ |
+| 4.4 | Nén `Group [Group-ID].zip` (dữ liệu, code, `requirements.txt`, video, báo cáo PDF) và nộp | | 1 | ☐ |
