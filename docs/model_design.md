@@ -1,182 +1,114 @@
-# Tổng kết tuần 1 và đề xuất mô hình
+# Model Design
 
-Số liệu lấy từ code đã chạy (`results/cleaning_log.csv`, `notebooks/02_eda.ipynb`). Biểu đồ nằm trong `results/figures/`. Chi tiết quyết định: `docs/decisions_week1.md`.
+Five Linear Regression (OLS) models, M1–M5 (decision D7). All of them use the shared `load_raw()`, `preprocess()`, `split()` and `evaluate()` from `src/common.py`, so results are directly comparable. Evidence for each design is in [data_and_eda.md](data_and_eda.md); decision IDs are in [decisions.md](decisions.md).
 
-**Tuần này chưa train model chính thức.** Các hệ số và R² dưới đây là hồi quy khám phá trên toàn bộ dữ liệu.
+## 1. Shared conventions
 
-## 1. Tóm tắt dữ liệu
+- One-hot encoding lives inside each model's pipeline and drops one reference level. Reference levels: `fuel_type = X`, `trans_type = A`, `vehicle_group = small_car`.
+- Never use `is_cvt` together with the one-hot `trans_type` (N6).
+- Cross-validation: `KFold(n_splits=5, shuffle=True, random_state=42)` on the training set for every model.
+- Column counts below include the intercept. The design matrices of M1, M2, M3 and M5 were checked to have full rank on the training set.
+- The test metrics MAE, MSE, RMSE and R² are always reported in L/100 km. A model that predicts `log(target)` must apply `np.exp` before calling `evaluate()`.
 
-### 1.1 Các bước làm sạch
+**BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_type) + C(trans_type) + C(vehicle_group)`
 
-| Bước | Mã | Dòng trước | Dòng sau | Bị bỏ |
-|---|---|---:|---:|---:|
-| Đọc và ghép 2021–2025 | D1, D2, N2, N3 | – | 4.355 | – |
-| 1. Bỏ dòng trống / chú thích | – | 4.355 | 4.355 | 0 |
-| 2. Ép kiểu số, bỏ dòng thiếu target | – | 4.355 | 4.355 | 0 |
-| 3. Giá trị thiếu ở feature | D11 | 4.355 | 4.355 | 0 |
-| 4. Xóa dòng trùng hoàn toàn | D5 | 4.355 | 4.355 | 0 |
-| 5. Bỏ xe hybrid | D3, N9 | 4.355 | 4.228 | 127 |
-| 6. Lọc nhiên liệu E / N (E = 1,25% → giữ) | D4 | 4.228 | 4.228 | 0 |
-| 7. Tách hộp số, gom phân khúc | D9, D10, N4, N8 | 4.228 | 4.228 | 0 |
-| 8. Bỏ 6 cột rò rỉ | – | 4.228 | 4.228 | 0 |
+## 2. Models
 
-Kết quả: `data/processed/fuel_clean.csv`, 4.228 dòng, 13 cột. `split()` chia 3.382 train / 846 test.
+### M1 – Single-variable baseline
 
-### 1.2 Feature
-
-| Feature | Kiểu | Số giá trị khác nhau | Giá trị |
-|---|---|---:|---|
-| `engine_size_l` | số thực | 40 | 1,0–8,0 L |
-| `cylinders` | số nguyên | 8 | 3, 4, 5, 6, 8, 10, 12, 16 |
-| `gears` | số nguyên | 8 | 0, 1, 5–10 (0 = AV không ghi số cấp) |
-| `model_year` | số nguyên | 5 | 2021–2025 |
-| `fuel_type` | phân loại | 4 | X (1.808), Z (2.259), D (108), E (53) |
-| `trans_type` | phân loại | 5 | AS (1.729), A (1.167), AM (569), AV (394), M (369) |
-| `vehicle_group` | phân loại | 7 | small_car (1.134), suv_small (932), large_car (727), suv_standard (710), pickup (541), wagon (115), van (69) |
-| `is_cvt` | nhị phân | 2 | 1 ở 394 dòng |
-
-`make`, `model`, `vehicle_class`, `transmission` được giữ trong file để tra cứu, không đưa vào model.
-
-### 1.3 Target `comb_l100` (L/100 km)
-
-| Min | Max | Trung bình | Trung vị | Skewness | Skewness sau log |
-|---:|---:|---:|---:|---:|---:|
-| 4,0 | 26,1 | 11,22 | 11,0 | 0,749 | −0,158 |
-
-## 2. Phát hiện chính từ EDA
-
-- **Dung tích động cơ liên quan mạnh với tiêu hao:** r = 0,806; một biến cho R² khám phá 0,650 (`02_engine_vs_target.png`). `cylinders` có tương quan gần bằng (0,81) và trung vị tăng qua mọi mức xi-lanh, từ 7,8 (3) đến 26,1 (16); mức 5 chỉ có 2 xe, mức 16 có 10 xe (`03_cyl_vs_target.png`).
-- **Đa cộng tuyến:** r(`engine_size_l`, `cylinders`) = 0,918; VIF lần lượt 6,43 và 6,36, trong khi `gears` 1,10 và `model_year` 1,00 (`08_engine_vs_cyl.png`, `09_corr_heatmap.png`).
-- **Phân khúc khác nhau rõ:** trung vị từ 9,1 (`wagon`) đến 13,0 (`suv_standard`), chênh 3,9 L/100 km (`04_class_vs_target.png`).
-- **Độ dốc theo dung tích khác nhau giữa phân khúc:** từ 1,17 (`pickup`) đến 1,94 (`small_car`) L/100 km cho mỗi L; `van` là 1,01 nhưng khoảng tin cậy 95% rộng (0,19–1,84) (`10_engine_by_class.png`).
-- **Loại nhiên liệu tách mức:** ở cùng dung tích, phần dư trung bình quanh đường chung là X −0,40, Z +0,26, D −0,75, E +4,10 (`02_engine_vs_target.png`); trung vị thô của E là 18,1 (`05_fuel_vs_target.png`). D chỉ có dung tích 2,8–3,0 L.
-- **Target lệch phải, log làm giảm độ lệch:** skewness 0,749 → −0,158 (`01_target_hist.png`).
-- **Độ cong nhỏ khi xét một biến:** thêm `engine_size_l²` đổi R² 0,6498 → 0,6560 (+0,0062), hệ số bậc hai −0,109 (notebook 02, mục 12.2).
-- **Hộp số và năm:** trung vị AV là 7,7 so với 10,9–11,9 ở các loại khác, số cấp không cho xu hướng tăng đều (`06_trans_vs_target.png`); trung bình theo năm chỉ dao động 11,09–11,32, hệ số khám phá −0,010/năm với p = 0,75 (`07_year_trend.png`).
-
-## 3. Năm mô hình đã chốt (D7)
-
-Tất cả là Linear Regression (OLS), dùng chung `load_raw()`, `preprocess()`, `split()`, `evaluate()`.
-
-Quy ước chung:
-- One-hot nằm trong pipeline của từng model, bỏ một mức tham chiếu. Đề nghị cả nhóm dùng: `fuel_type = X`, `trans_type = A`, `vehicle_group = small_car`.
-- Không dùng `is_cvt` cùng với one-hot `trans_type` (N6).
-- Cross-validation: đề nghị `KFold(n_splits=5, shuffle=True, random_state=42)` trên tập train cho mọi model.
-- Số cột ghi dưới đây gồm cả hệ số chặn; đã kiểm tra ma trận thiết kế M1, M2, M3, M5 trên tập train đủ hạng.
-
-Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_type) + C(trans_type) + C(vehicle_group)`.
-
-### M1 – Baseline đơn biến
-
-| Mục | Nội dung |
+| Item | Detail |
 |---|---|
-| Tên | M1 |
-| Công thức | `comb_l100 ~ engine_size_l` |
-| Feature | `engine_size_l` (2 cột) |
-| Biến đổi | Không |
-| Căn cứ từ EDA | r = 0,806; R² khám phá 0,650 (`02_engine_vs_target.png`) |
-| Câu hỏi model trả lời | Chỉ biết dung tích thì dự đoán được đến mức nào? |
-| Rủi ro | Bỏ qua nhiên liệu và phân khúc; phần dư của E trung bình +4,10 |
+| Formula | `comb_l100 ~ engine_size_l` |
+| Features | `engine_size_l` (2 columns) |
+| Transformation | None |
+| EDA evidence | r = 0.806; exploratory R² 0.650 (`02_engine_vs_target.png`) |
+| Question answered | How well can consumption be predicted from engine size alone? |
+| Risks | Ignores fuel type and vehicle group; the mean residual for E is +4.10. |
 
-### M2 – Đầy đủ thông số
+### M2 – Full specification
 
-| Mục | Nội dung |
+| Item | Detail |
 |---|---|
-| Tên | M2 |
-| Công thức | `comb_l100 ~ BASE` |
-| Feature | 4 biến số + `fuel_type`, `trans_type`, `vehicle_group` (18 cột) |
-| Biến đổi | Không |
-| Căn cứ từ EDA | Chênh lệch phân khúc 3,9 (`04_class_vs_target.png`); phần dư theo nhiên liệu từ −0,75 đến +4,10 (`02_engine_vs_target.png`); AV thấp hơn (`06_trans_vs_target.png`) |
-| Câu hỏi model trả lời | Các thông số ngoài dung tích giảm sai số bao nhiêu so với baseline? |
-| Rủi ro | VIF của dung tích và xi-lanh trên 6; `gears = 0` ở 149 xe AV nên hệ số `gears` và AV phải đọc cùng nhau; D, E ít mẫu |
+| Formula | `comb_l100 ~ BASE` |
+| Features | 4 numeric variables + `fuel_type`, `trans_type`, `vehicle_group` (18 columns) |
+| Transformation | None |
+| EDA evidence | 3.9 L/100 km gap between vehicle groups (`04_class_vs_target.png`); fuel-type residuals from −0.75 to +4.10 (`02_engine_vs_target.png`); lower consumption for AV (`06_trans_vs_target.png`) |
+| Question answered | How much error do the specifications beyond engine size remove, compared with the baseline? |
+| Risks | VIF of engine size and cylinders is above 6; `gears = 0` for 149 AV vehicles, so the `gears` and AV coefficients must be read together; D and E have few samples. |
 
-### M3 – Bỏ số xi-lanh
+### M3 – Without cylinders
 
-| Mục | Nội dung |
+| Item | Detail |
 |---|---|
-| Tên | M3 |
-| Công thức | `comb_l100 ~ BASE − cylinders` |
-| Feature | M2 bỏ `cylinders` (17 cột) |
-| Biến đổi | Không |
-| Căn cứ từ EDA | r = 0,918; VIF 6,43 và 6,36 (`08_engine_vs_cyl.png`) |
-| Câu hỏi model trả lời | `cylinders` có thêm thông tin dự đoán khi đã có dung tích? Hệ số dung tích đổi bao nhiêu? |
-| Rủi ro | Có thể mất độ chính xác vì cùng một số xi-lanh trải trên nhiều mức dung tích; hệ số dung tích gánh cả phần của xi-lanh |
+| Formula | `comb_l100 ~ BASE − cylinders` |
+| Features | M2 without `cylinders` (17 columns) |
+| Transformation | None |
+| EDA evidence | r = 0.918; VIF 6.43 and 6.36 (`08_engine_vs_cyl.png`) |
+| Question answered | Does `cylinders` add predictive information once engine size is known? How much does the engine-size coefficient change? |
+| Risks | Possible loss of accuracy, since one cylinder count spans many engine sizes; the engine-size coefficient absorbs the effect of cylinders. |
 
 ### M4 – Log target
 
-| Mục | Nội dung |
+| Item | Detail |
 |---|---|
-| Tên | M4 |
-| Công thức | `log(comb_l100) ~ BASE` |
-| Feature | Như M2 (18 cột) |
-| Biến đổi | Log target. **Phải `np.exp` dự đoán về L/100 km trước khi gọi `evaluate()`** |
-| Căn cứ từ EDA | Skewness 0,749 → −0,158 (`01_target_hist.png`) |
-| Câu hỏi model trả lời | Quan hệ nhân tính (theo %) có khớp hơn quan hệ cộng không? |
-| Rủi ro | Hệ số diễn giải theo %; không so R² trên thang log với R² của model khác; target gần đối xứng hơn chưa chắc làm phần dư tốt hơn, cần xem biểu đồ residual |
+| Formula | `log(comb_l100) ~ BASE` |
+| Features | Same as M2 (18 columns) |
+| Transformation | Log target. **Apply `np.exp` to predictions before calling `evaluate()`.** |
+| EDA evidence | Skewness 0.749 → −0.158 (`01_target_hist.png`) |
+| Question answered | Does a multiplicative (percentage) relationship fit better than an additive one? |
+| Risks | Coefficients are read as percentages; do not compare R² on the log scale with the R² of other models; a more symmetric target does not guarantee better residuals, so inspect the residual plot. |
 
-### M5 – Tương tác dung tích × phân khúc
+### M5 – Engine size × vehicle group interaction
 
-| Mục | Nội dung |
+| Item | Detail |
 |---|---|
-| Tên | M5 |
-| Công thức | `comb_l100 ~ BASE + engine_size_l:C(vehicle_group)` |
-| Feature | M2 + 6 cột tương tác (24 cột) |
-| Biến đổi | Tương tác |
-| Căn cứ từ EDA | Độ dốc 1,01–1,94 giữa các nhóm (`10_engine_by_class.png`) |
-| Câu hỏi model trả lời | Tác động của dung tích có khác giữa các phân khúc khi đã tính các biến khác? |
-| Rủi ro | Nhiều hệ số, đa cộng tuyến tăng; `van` (n=69) ước lượng kém chắc chắn; độ dốc đơn biến có thể thu hẹp khi thêm biến khác |
+| Formula | `comb_l100 ~ BASE + engine_size_l:C(vehicle_group)` |
+| Features | M2 + 6 interaction columns (24 columns) |
+| Transformation | Interaction |
+| EDA evidence | Slopes of 1.01–1.94 across groups (`10_engine_by_class.png`) |
+| Question answered | Does the effect of engine size differ between vehicle groups once the other variables are included? |
+| Risks | Many coefficients and more multicollinearity; `van` (n = 69) is poorly estimated; the single-variable slopes may shrink once other variables are added. |
 
-### Các cặp so sánh trực tiếp
+### Direct comparisons
 
-| Cặp | Khác nhau duy nhất ở |
+| Pair | Differs only in |
 |---|---|
-| M1 ↔ M2 | Thêm thông số ngoài dung tích |
-| M2 ↔ M3 | Có / không có `cylinders` |
-| M2 ↔ M4 | Biến đổi target (cùng feature; so trên L/100 km) |
-| M2 ↔ M5 | Tương tác |
+| M1 ↔ M2 | Specifications beyond engine size |
+| M2 ↔ M3 | With / without `cylinders` |
+| M2 ↔ M4 | Target transformation (same features; compared in L/100 km) |
+| M2 ↔ M5 | Interaction terms |
 
-### Không làm, chỉ nhắc trong báo cáo
+### Out of scope (mention in the report only)
 
-- **Bậc hai theo dung tích:** EDA cho R² chỉ tăng 0,0062 (mục 12.2), không đủ lý do thành một model riêng.
-- **Ridge / Lasso:** hướng mở rộng cho đa cộng tuyến của M5, thêm nếu còn thời gian (chỉ cần đổi `LinearRegression` trong pipeline).
+- **Quadratic in engine size.** The EDA raises R² by only 0.0062 (section 12.2), not enough to justify a separate model.
+- **Ridge / Lasso.** A possible extension for the multicollinearity in M5; only a change of `LinearRegression` in the pipeline.
 
-### Phân công
+## 3. Notebook requirements
 
-| Thành viên | Model |
-|---|---|
-| Trần Đình Khoa | M1, so sánh và chọn model chính |
-| Nguyễn Trung Hiếu | M2 |
-| Trịnh Tấn Phát | M3 |
-| Lê Minh Đức | M4 |
-| Lại Minh Thông | M5 |
+Each model notebook (`notebooks/03_model_M1.ipynb` … `07_model_M5.ipynb`) contains:
 
-Chi tiết và tiêu chuẩn chung cho mỗi notebook: `docs/phan_cong.md`.
+1. **Design and rationale:** formula, features, and the EDA figures or numbers that support them.
+2. **Shared data:** `preprocess(load_raw(), save=False)` and `split()` from `src/common.py`; never re-split the data.
+3. **Shared encoding:** the reference levels above; no `is_cvt` together with `trans_type`.
+4. **Test-set evaluation:** `evaluate()` (MAE, MSE, RMSE, R²) in L/100 km.
+5. **Cross-validation on the training set:** `KFold(n_splits=5, shuffle=True, random_state=42)`, mean RMSE ± standard deviation.
+6. **Coefficients:** a coefficient table (preferably from `statsmodels`, for p-values and 95% confidence intervals) with an interpretation of the main coefficients.
+7. **Residual plot:** saved as `results/figures/<model>_residuals.png`.
+8. **Commentary:** answer the model's question; compare against M1 (and against M2 for M3–M5); strengths and weaknesses; rely only on the model results and the data.
+9. **Hand-off:** the notebook runs end to end without errors, and the model is added to `build_models()` in `src/train.py`.
 
-## 4. Câu hỏi còn mở
+## 4. Model selection and export
 
-**Cần nhóm xem sớm (ảnh hưởng kết quả tuần 2):**
+`notebooks/08_comparison_interpretation.ipynb` builds the comparison table, selects the main model and saves it as `models/best_model.pkl`: an sklearn `Pipeline` (one-hot `ColumnTransformer` + `LinearRegression`) whose `predict()` accepts a DataFrame of the original features and returns L/100 km directly. If the main model is M4, wrap it in `TransformedTargetRegressor(func=np.log, inverse_func=np.exp)`. The app loads this file as-is (see [app_design.md](app_design.md), section 5).
 
-1. **Còn xe nghi là hybrid trong dữ liệu (N9).** Quy tắc D3 chỉ bắt từ "Hybrid"/"HEV". Còn 75 dòng có tên nghi vấn (Prius, Niro, Insight, Venza, Sienna, Lexus …h/…h+) và 70 dòng có tiêu hao thành phố ≤ cao tốc (notebook 02, mục 15). Dấu hiệu sau gồm cả một số xe không có vẻ là hybrid theo tên, nên chưa đủ để kết luận. Nhóm quyết định có mở rộng quy tắc D3 không; nếu có thì phải chạy lại toàn bộ.
-2. **Cấu hình lặp giữa các năm (D5).** 57,7% dòng test có cùng hãng, mẫu, thông số và target với một dòng train; 33,5% dòng test trùng toàn bộ feature (kể cả năm) và target với dòng train. Chỉ số test vì vậy có thể lạc quan đối với xe hoàn toàn mới. Gợi ý: giữ `split()` chung, báo cáo thêm `GroupKFold` theo (`make`, `model`) để đối chiếu.
-3. **Ít tổ hợp feature:** bỏ `model_year`, 4.228 dòng chỉ có 393 tổ hợp feature khác nhau; nhiều xe giống hệt nhau về đầu vào, sai số giữa chúng là phần model không giải thích được.
+## 5. Team assignment
 
-**Các quyết định tự chọn cần xác nhận:**
+| Member | Student ID | Responsibility |
+|---|---|---|
+| Trần Đình Khoa | 24127426 | M1; comparison and main-model selection; data pipeline and EDA |
+| Nguyễn Trung Hiếu | 24127370 | M2 |
+| Trịnh Tấn Phát | 24127485 | M3 |
+| Lê Minh Đức | 24127025 | M4 |
+| Lại Minh Thông | 24127127 | M5 |
 
-- N1: commit trên nhánh `data_EDA`; remote `origin` có sẵn (nhánh đã được người dùng push); `TASK_WEEK1.md` chưa commit.
-- N2: file 2025 đã có cột năm.
-- N3: chuẩn hóa tên "Coupe".
-- N4: đổi "Sport utility vehicle" thành "SUV".
-- N5: chữ ký `preprocess(df, save, return_log)`.
-- N6: không dùng `is_cvt` cùng one-hot `trans_type`.
-- N7: `AV1` → `gears = 1` (28 dòng). Nhóm xem có nên coi AV nào cũng là `gears = 0` không.
-- N8: mã hộp số không hợp lệ sẽ bị bỏ (hiện không có).
-- N9: không mở rộng quy tắc hybrid (câu 1).
-- N10, N11: `pytest.ini`, `.gitignore`, môi trường Python 3.13.
-- N12: cách trình bày biểu đồ 02 và 10.
-- N13: file CSV được commit vào git.
-- N14: nộp kèm thư mục `data/`, không dùng link Google Drive.
-## 5. Việc người dùng cần làm
-
-1. Điền mã nhóm (Group ID) vào `README.md` và tên file nộp.
-2. Đọc lại, chạy lại và tự viết lại phần nhận xét: đề (mục 1) chỉ cho dùng AI để tham khảo, lạm dụng có thể bị trừ đến 50%.
-3. Nếu nộp link GitHub thay cho thư mục code, kiểm tra repo mở được bằng cửa sổ ẩn danh (link hỏng bị trừ 50% điểm).
+Suggested order: M1 first, to settle the notebook structure; then M2, which builds the BASE pipeline; M3, M4 and M5 reuse it and can proceed in parallel.

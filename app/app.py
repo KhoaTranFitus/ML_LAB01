@@ -1,7 +1,7 @@
-"""Ứng dụng dự đoán mức tiêu hao nhiên liệu.
+"""Fuel consumption prediction app.
 
-Chạy:  streamlit run app/app.py
-Người phụ trách: [Tên]
+Run:  streamlit run app/app.py
+Owner: [Name]
 """
 import sys
 from pathlib import Path
@@ -11,20 +11,20 @@ import streamlit as st
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 from src import config  # noqa: E402
 
-st.set_page_config(page_title="Dự đoán tiêu hao nhiên liệu", layout="wide")
-st.title("Dự đoán mức tiêu hao nhiên liệu ô tô")
+st.set_page_config(page_title="Fuel Consumption Prediction", layout="wide")
+st.title("Car Fuel Consumption Prediction")
 
-# ---- Khối 1: Nhập thông số xe ----
-st.sidebar.header("Thông số xe")
-# TODO: slider / selectbox cho engine size, cylinders, trans_type, gears,
+# ---- Block 1: vehicle specification input ----
+st.sidebar.header("Vehicle specifications")
+# TODO: sliders / selectboxes for engine size, cylinders, trans_type, gears,
 #       fuel type, vehicle group, model year
 
-# ---- Khối 2: Kết quả dự đoán ----
-# TODO: load config.MODELS_DIR / "best_model.pkl" bằng joblib,
-#       dự đoán, hiển thị L/100 km (st.metric) + chi phí xăng ước tính / 100 km
+# ---- Block 2: prediction result ----
+# TODO: load config.MODELS_DIR / "best_model.pkl" with joblib,
+#       predict, show L/100 km (st.metric) + estimated fuel cost per 100 km
 
-# ---- Khối 3: Biểu đồ ----
-# TODO: scatter engine size vs tiêu hao từ dữ liệu, đánh dấu điểm người dùng nhập
+# ---- Block 3: charts ----
+# TODO: scatter of engine size vs consumption from the data, highlighting the user's input
 
-# ---- Khối 4: Hiệu năng model ----
-# TODO: đọc config.RESULTS_DIR / "comparison.csv" và hiển thị bảng MAE, RMSE, R²
+# ---- Block 4: model performance ----
+# TODO: read config.RESULTS_DIR / "comparison.csv" and show the MAE, RMSE and R² table

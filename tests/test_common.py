@@ -13,7 +13,7 @@ def raw():
 
 @pytest.fixture(scope="module")
 def clean(raw):
-    # save=False: test không ghi đè file trong data/processed và results
+    # save=False: tests must not overwrite files in data/processed and results
     return preprocess(raw, save=False)
 
 

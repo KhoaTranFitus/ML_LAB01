@@ -1,26 +1,47 @@
-"""Train toàn bộ model, lưu bảng so sánh và model tốt nhất.
+"""Train all models, then save the comparison table and the best model.
 
-Chạy:  python -m src.train
+Run:  python -m src.train
 """
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
 
 from src import config
 from src.common import load_raw, preprocess, split, evaluate
 
 
-def build_models() -> dict:
-    """Trả về dict {tên model: (danh sách feature, pipeline sklearn)}.
+NUMERIC_M3 = ["engine_size_l", "gears", "model_year"]  # BASE without cylinders
+CATEGORICAL = ["fuel_type", "trans_type", "vehicle_group"]
+REFERENCE = ["X", "A", "small_car"]  # reference levels, in the same order as CATEGORICAL
 
-    TODO: mỗi người thêm model của mình (thiết kế: docs/week1_summary.md mục 3).
+
+def make_m3():
+    """M3 (Trịnh Tấn Phát): comb_l100 ~ BASE without cylinders (17 columns including the intercept)."""
+    features = NUMERIC_M3 + CATEGORICAL
+    pre = ColumnTransformer(
+        [("cat", OneHotEncoder(drop=REFERENCE, handle_unknown="ignore", sparse_output=False),
+          CATEGORICAL)],
+        remainder="passthrough",
+        verbose_feature_names_out=False,
+    )
+    return features, Pipeline([("prep", pre), ("lr", LinearRegression())])
+
+
+def build_models() -> dict:
+    """Return a dict {model name: (feature list, sklearn pipeline)}.
+
+    TODO: each owner adds their own model (design: docs/model_design.md).
       BASE = engine_size_l, cylinders, gears, model_year
              + one-hot fuel_type, trans_type, vehicle_group
       M1 – Trần Đình Khoa:    comb_l100 ~ engine_size_l (baseline)
       M2 – Nguyễn Trung Hiếu: comb_l100 ~ BASE
-      M3 – Trịnh Tấn Phát:    comb_l100 ~ BASE bỏ cylinders (kiểm tra đa cộng tuyến)
-      M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp trước khi evaluate)
+      M3 – Trịnh Tấn Phát:    comb_l100 ~ BASE without cylinders (multicollinearity check)
+      M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp before evaluate)
       M5 – Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l × vehicle_group
     """
-    return {}
+    return {"M3": make_m3()}
 
 
 def main():
@@ -29,12 +50,12 @@ def main():
 
     rows = []
     for name, model in build_models().items():
-        # TODO: fit, predict, đổi về L/100 km nếu là model log, rồi evaluate
+        # TODO: fit, predict, convert back to L/100 km for log models, then evaluate
         pass
 
     config.RESULTS_DIR.mkdir(exist_ok=True)
     pd.DataFrame(rows).to_csv(config.RESULTS_DIR / "comparison.csv", index=False)
-    # TODO: lưu model tốt nhất: joblib.dump(model, config.MODELS_DIR / "best_model.pkl")
+    # TODO: save the best model: joblib.dump(model, config.MODELS_DIR / "best_model.pkl")
 
 
 if __name__ == "__main__":

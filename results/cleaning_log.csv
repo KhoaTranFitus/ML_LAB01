@@ -1,9 +1,9 @@
 ﻿step,decision,rows_before,rows_after,rows_removed,cols_after,note
-1. Bỏ dòng trống / chú thích,-,4355,4355,0,15,
-"2. Ép kiểu số, bỏ dòng thiếu target",-,4355,4355,0,15,
-3. Giá trị thiếu ở feature,D11,4355,4355,0,15,không có giá trị thiếu
-4. Xóa dòng trùng hoàn toàn,D5,4355,4355,0,15,
-5. Bỏ xe hybrid,D3,4355,4228,127,15,ví dụ: Ford Escape Hybrid; Ford Escape Hybrid AWD; Ford Explorer Hybrid AWD; Ford F-150 Hybrid; Ford F-150 Hybrid 4X4; Honda Accord Hybrid; Honda Accord Hybrid Sport/Touring; Hyundai Elantra Hybrid Blue; Hyundai Santa Fe Hybrid; Hyundai Sonata Hybrid
-6. Lọc nhiên liệu E / N,D4,4228,4228,0,15,E: 53 dòng = 1.25% -> giữ; N: 0 dòng = 0.00% -> bỏ
-"7. Tách hộp số, gom phân khúc","D9, D10",4228,4228,0,19,mọi mã hộp số hợp lệ
-8. Bỏ cột rò rỉ,-,4228,4228,0,13,bỏ 6 cột; 0 dòng giống nhau trên các cột còn lại
+1. Drop blank / footnote rows,-,4355,4355,0,15,
+"2. Coerce numeric types, drop rows missing target",-,4355,4355,0,15,
+3. Missing feature values,D11,4355,4355,0,15,no missing values
+4. Remove fully duplicated rows,D5,4355,4355,0,15,
+5. Drop hybrid vehicles,D3,4355,4228,127,15,examples: Ford Escape Hybrid; Ford Escape Hybrid AWD; Ford Explorer Hybrid AWD; Ford F-150 Hybrid; Ford F-150 Hybrid 4X4; Honda Accord Hybrid; Honda Accord Hybrid Sport/Touring; Hyundai Elantra Hybrid Blue; Hyundai Santa Fe Hybrid; Hyundai Sonata Hybrid
+6. Filter fuel types E / N,D4,4228,4228,0,15,E: 53 rows = 1.25% -> keep; N: 0 rows = 0.00% -> drop
+"7. Parse transmission, group vehicle class","D9, D10",4228,4228,0,19,all transmission codes valid
+8. Drop leakage columns,-,4228,4228,0,13,dropped 6 columns; 0 rows identical on the remaining columns

@@ -1,21 +1,23 @@
-# Dàn ý báo cáo (PDF, 10–20 trang)
+# Report Outline (PDF, 10–20 pages)
 
-1. **Mô tả bài toán và động lực** (~1 trang)
-   - Bài toán, target, feature
-   - Vì sao chọn, giá trị thực tế
-2. **Mô tả dữ liệu** (~2–3 trang)
-   - Nguồn, số dòng, số cột, ý nghĩa các biến
-   - Tiền xử lý: ghép file, giá trị thiếu, dòng trùng, mã hóa, cột bị loại và lý do
-   - Biểu đồ EDA kèm nhận xét
-3. **Thiết kế model** (~3–4 trang)
-   - M1–M5: thiết kế, lý do (dẫn về biểu đồ EDA)
-4. **Đánh giá và so sánh** (~2–3 trang)
-   - Bảng MAE, MSE, RMSE, R² (test + cross-validation)
-   - Điểm mạnh, điểm yếu từng model; chọn model chính
-5. **Kết luận và nhận xét** (~2 trang)
-   - Ý nghĩa hệ số của model chính
-   - Chỉ dựa trên kết quả model, không viện dẫn kiến thức bên ngoài
-6. **Ứng dụng** (~1–2 trang)
-   - Tính năng, giao diện (ảnh chụp), input/output, cách tích hợp model
-7. **Phân công công việc**
-8. **Tài liệu tham khảo**
+1. **Problem and motivation** (~1 page)
+   - Problem, target, features
+   - Why this problem; practical value
+2. **Data description** (~2–3 pages)
+   - Source, number of rows and columns, meaning of each variable
+   - Preprocessing: merging files, missing values, duplicates, encoding, dropped columns and why
+   - EDA figures with commentary
+3. **Model design** (~3–4 pages)
+   - M1–M5: design and rationale, referring back to the EDA figures
+4. **Evaluation and comparison** (~2–3 pages)
+   - MAE, MSE, RMSE and R² (test set and cross-validation)
+   - Strengths and weaknesses of each model; choice of the main model
+5. **Conclusions and discussion** (~2 pages)
+   - Interpretation of the main model's coefficients
+   - Based only on the model results, with no outside knowledge
+6. **Application** (~1–2 pages)
+   - Features, interface (screenshots), inputs and outputs, how the model is integrated
+7. **Division of work**
+8. **References**
+
+Sources for each section: `docs/data_and_eda.md`, `docs/model_design.md`, `docs/decisions.md`, `docs/app_design.md`, `results/comparison.csv` and `results/figures/`.

@@ -1,40 +1,68 @@
-# Quyết định tuần 1
+# Project Decisions
 
-Số liệu lấy từ `results/cleaning_log.csv` và hai notebook `01_data_description.ipynb`, `02_eda.ipynb` (chạy ngày 2026-12-01).
+This is the single record of decisions that shape the dataset, preprocessing and modelling. Row counts come from `results/cleaning_log.csv` and the notebooks `01_data_description.ipynb` and `02_eda.ipynb` (run on 2026-12-01). Related documents: [data_and_eda.md](data_and_eda.md), [model_design.md](model_design.md).
 
-## 1. Quyết định đã chốt (D1–D11)
+Decisions fall into two groups:
 
-| Mã | Quyết định | Lý do | Số dòng / cột bị ảnh hưởng |
+- **D – Agreed decisions.** Made jointly by the team; changing one requires a team discussion and a full re-run.
+- **N – Implementation decisions.** Made while implementing; listed so the team can review them.
+
+## 1. Agreed decisions (D1–D11)
+
+| ID | Decision | Rationale | Rows / columns affected |
 |---|---|---|---|
-| D1 | Dùng các năm 2021–2025 | Nhóm đã chốt | File gộp có 10.060 dòng, giữ 3.654 dòng (2021: 970, 2022: 976, 2023: 919, 2024: 789); file 2025 có 701 dòng; tổng 4.355 |
-| D2 | Dùng 2 file bản English đã tải tay trong `data/raw/`, không tải thêm | Nhóm đã chốt | 2 file, 15 cột mỗi file |
-| D3 | Bỏ xe hybrid (tên mẫu có từ `hybrid` hoặc `HEV`) | Nhóm đã chốt | Bỏ 127 dòng (45 tên hãng + mẫu): 2021: 16, 2022: 21, 2023: 25, 2024: 30, 2025: 35. Còn 4.228 dòng. Xem thêm N9 |
-| D4 | E, N: loại nào < 1% thì bỏ, ≥ 1% thì giữ (tính sau D3) | Nhóm đã chốt | E: 53 dòng = 1,25% → **giữ**. N: 0 dòng → không có gì để bỏ. 0 dòng bị bỏ |
-| D5 | Chỉ xóa dòng trùng hoàn toàn; giữ cấu hình lặp giữa các năm | Nhóm đã chốt | 0 dòng trùng hoàn toàn. Sau làm sạch: 1.061 cấu hình xuất hiện ở ≥ 2 năm, chiếm 2.820 / 4.228 dòng (66,7%), được giữ |
-| D6 | Giữ ngoại lai, chỉ báo cáo | Nhóm đã chốt | 36 dòng (0,85%) có \|residual chuẩn hóa\| > 3 trong hồi quy khám phá theo dung tích (34 cao hơn, 2 thấp hơn); 0 dòng bị bỏ |
-| D7 | Chốt 5 model Linear Regression (M1–M5), không làm model dự phòng | Đề yêu cầu số model ≥ số thành viên (5); mỗi model kiểm tra một giả thuyết từ EDA | Xem `week1_summary.md` mục 3 |
-| D8 | Chỉ git local, không tạo repo mới, không push | Nhóm đã chốt | Claude Code không push; sau đó người dùng đã push nhánh `data_EDA` lên remote `origin` có sẵn. Xem thêm N1 |
-| D9 | AV → `trans_type="AV"`, `is_cvt=1`, `gears` = số đi kèm hoặc 0 | Nhóm đã chốt | 394 dòng AV: 149 dòng không có số (`gears=0`), 245 dòng có số (AV1: 28, AV6: 39, AV7: 38, AV8: 105, AV10: 35) |
-| D10 | Phân khúc ngoài bảng ánh xạ → luật từ khóa | Nhóm đã chốt | Sau khi áp dụng N4, cả 15 phân khúc khớp bảng chính; 0 dòng phải dùng luật từ khóa |
-| D11 | Thiếu ở feature < 1% → bỏ dòng; ≥ 1% → điền trung vị / mode | Nhóm đã chốt | Không có giá trị thiếu ở feature; 0 dòng bị ảnh hưởng. (Chỉ `co2_rating`, `smog_rating` có giá trị thiếu trong các năm cũ của file gộp, và đều là cột bị loại) |
+| D1 | Use model years 2021–2025. | Team decision. | Combined file has 10,060 rows, of which 3,654 are kept (2021: 970, 2022: 976, 2023: 919, 2024: 789). The 2025 file has 701 rows. Total: 4,355. |
+| D2 | Use the two English-language CSV files downloaded manually into `data/raw/`; do not download more. | Team decision. | 2 files, 15 columns each. |
+| D3 | Drop hybrid vehicles (model name contains `hybrid` or `HEV`). | Team decision. | 127 rows dropped (45 distinct make + model names): 2021: 16, 2022: 21, 2023: 25, 2024: 30, 2025: 35. 4,228 rows remain. See N9. |
+| D4 | Rare fuel types E and N: drop a type if it has < 1% of rows, keep it if ≥ 1% (measured after D3). | Team decision. | E: 53 rows = 1.25% → **kept**. N: 0 rows, nothing to drop. 0 rows dropped. |
+| D5 | Drop only fully identical rows; keep configurations repeated across years. | Team decision. | 0 exact duplicates. After cleaning, 1,061 configurations appear in ≥ 2 years, covering 2,820 of 4,228 rows (66.7%); all are kept. |
+| D6 | Keep outliers and report them only. | Team decision. | 36 rows (0.85%) have \|standardised residual\| > 3 in the exploratory regression on engine size (34 above, 2 below); 0 rows dropped. |
+| D7 | Fit five Linear Regression models (M1–M5) with no fallback model. | The assignment requires at least as many models as team members (5); each model tests one hypothesis from the EDA. | See [model_design.md](model_design.md). |
+| D8 | Use local git only: no new repository, no automated pushes. | Team decision. | See N1. |
+| D9 | Encode CVT transmissions as `trans_type = "AV"`, `is_cvt = 1`, `gears` = the number in the code, or 0 if absent. | Team decision. | 394 AV rows: 149 without a gear count (`gears = 0`), 245 with one (AV1: 28, AV6: 39, AV7: 38, AV8: 105, AV10: 35). |
+| D10 | Vehicle classes missing from the mapping table fall back to a keyword rule. | Team decision. | After N4, all 15 vehicle classes match the main table; 0 rows use the keyword rule. |
+| D11 | Missing feature values: drop the row if < 1% of rows are affected, otherwise impute the median (numeric) or mode (categorical). | Team decision. | No feature has missing values; 0 rows affected. (Only `co2_rating` and `smog_rating` have gaps in the older years of the combined file, and both columns are dropped.) |
 
-Ngoài ra: loại 6 cột rò rỉ target (`city_l100`, `hwy_l100`, `comb_mpg`, `co2_gkm`, `co2_rating`, `smog_rating`). File `fuel_clean.csv` có 4.228 dòng, 13 cột.
+Six target-leakage columns are also removed: `city_l100`, `hwy_l100`, `comb_mpg`, `co2_gkm`, `co2_rating`, `smog_rating`. The result, `data/processed/fuel_clean.csv`, has 4,228 rows and 13 columns.
 
-## 2. Quyết định tự chọn (N…)
+## 2. Implementation decisions (N1–N14)
 
-| Mã | Quyết định | Lý do | Số dòng / cột bị ảnh hưởng |
+| ID | Decision | Rationale | Rows / columns affected |
 |---|---|---|---|
-| N1 | Dự án đã là repo git, đang ở nhánh `data_EDA` và đã có remote `origin`. Commit trên nhánh này; không sửa remote, không push. Git đã có sẵn `user.name`/`user.email` nên không đặt lại. `TASK_WEEK1.md` để ngoài commit | Tôn trọng cấu hình có sẵn và D8 | 0 |
-| N2 | File 2025 **đã có** cột `Model year` (khác mô tả "không có cột năm"); dùng cột này. Code vẫn tự thêm 2025 nếu cột vắng hoặc trống | Theo dữ liệu thực tế | 701 dòng |
-| N3 | File 2025 đọc bằng `cp1252`. Chuẩn hóa tên mẫu: gộp khoảng trắng thừa, `é` → `e`, `Coup` → `Coupe` | File 2025 ghi "Coupé", file gộp ghi "Coup " (mất chữ é); thống nhất để so cấu hình giữa các năm | Cột `model`; 227 dòng sau ghép có chữ "Coupe" |
-| N4 | Đổi "Sport utility vehicle" thành "SUV" trước khi ánh xạ phân khúc | Dữ liệu ghi đầy đủ, bảng ánh xạ ghi "SUV"; nếu không đổi thì code báo lỗi | 1.642 dòng sau làm sạch (`suv_small` 932, `suv_standard` 710) |
-| N5 | `preprocess(df)` trả về DataFrame; thêm `return_log=True` để lấy bảng log và `save=False` để test không ghi đè file | Giữ `src/train.py` hiện có chạy được | 0 |
-| N6 | `get_feature_lists()` trả về tuple `(numeric, categorical, binary)`. Giữ `is_cvt` trong dữ liệu nhưng model one-hot `trans_type` **không dùng thêm** `is_cvt` | `is_cvt` trùng hoàn toàn với cột `trans_type = AV` (ma trận 19 cột chỉ có hạng 18) | 1 cột khi thiết kế model |
-| N7 | `AV1` được giữ đúng theo D9 là `gears=1` | D9: lấy số đi kèm | 28 dòng |
-| N8 | Mã hộp số không hợp lệ → `trans_type`, `gears` là NA và bỏ dòng | Phương án đơn giản, có ghi log | 0 dòng (mọi mã đều hợp lệ) |
-| N9 | Áp dụng đúng quy tắc D3, **không** tự mở rộng. Xe nghi là hybrid nhưng tên không có "Hybrid"/"HEV" được giữ và chỉ báo cáo | D3 là quyết định đã chốt | Còn lại: 75 dòng khớp mẫu tên nghi vấn (Prius, Niro, Insight, Venza, Sienna, Lexus …h/…h+); 70 dòng có city ≤ highway (hai tập có thể giao nhau) |
-| N10 | Thêm `pytest.ini` (để `pytest -q` import được `src`) và `.pytest_cache/` vào `.gitignore` | Chạy test từ thư mục gốc | 0 |
-| N11 | Môi trường `.venv` dùng Python 3.13; `requirements.txt` giữ ràng buộc dạng `>=` | Theo file có sẵn | 0 |
-| N12 | Biểu đồ 02 và 10 chia ô theo nhóm (nền xám là toàn bộ dữ liệu) thay vì chồng nhiều màu; ô thứ 8 của biểu đồ 10 vẽ độ dốc kèm khoảng tin cậy 95% | Chồng 4–7 màu trên scatter khó phân biệt | 0 |
-| N13 | Commit 2 file CSV gốc và `fuel_clean.csv` vào git; bỏ `fuel_merged.csv` vì chỉ là 2 file gốc ghép lại, không code nào dùng, `load_raw()` tạo lại được | `.gitignore` có sẵn không chặn; file gốc khoảng 0,9 MB | 6 cột rò rỉ chỉ còn trong file gốc |
-| N14 | Nộp kèm trực tiếp thư mục `data/` trong `Group [Group-ID].zip`, **không** dùng link Google Drive | Đề (mục 4) cho phép nộp thư mục dữ liệu; Drive chỉ dành cho dữ liệu quá lớn, còn dữ liệu ở đây < 1 MB. Link không truy cập được bị trừ 50% điểm | 0 |
+| N1 | Work on the existing git repository and its existing `origin` remote. Do not alter the remote and do not push from automated tooling. Keep the existing git `user.name` / `user.email`. | Respects the current configuration and D8. | 0 |
+| N2 | The 2025 file **does** contain a `Model year` column (the original brief said it did not); use it. The code still appends 2025 if the column is missing or empty. | Matches the actual data. | 701 rows |
+| N3 | Read the 2025 file as `cp1252`. Normalise model names: collapse repeated whitespace, `é` → `e`, `Coup` → `Coupe`. | The 2025 file writes "Coupé" while the combined file writes "Coup " (the é was lost); unifying the spelling lets configurations be compared across years. | Column `model`; 227 rows contain "Coupe" after merging. |
+| N4 | Rename "Sport utility vehicle" to "SUV" before mapping vehicle classes. | The data uses the long form but the mapping table uses "SUV"; without the rename the code raises an error. | 1,642 rows after cleaning (`suv_small` 932, `suv_standard` 710). |
+| N5 | `preprocess(df)` returns a DataFrame. `return_log=True` also returns the cleaning log; `save=False` prevents writing to disk (used by tests). | Keeps the existing `src/train.py` working. | 0 |
+| N6 | `get_feature_lists()` returns a tuple `(numeric, categorical, binary)`. `is_cvt` stays in the data, but models that one-hot encode `trans_type` **must not** also use `is_cvt`. | `is_cvt` duplicates `trans_type = AV` exactly (a 19-column design matrix has rank 18). | 1 column at model design time |
+| N7 | Keep `AV1` as `gears = 1`, as D9 specifies. | D9: use the number in the code. | 28 rows |
+| N8 | Invalid transmission codes give NA for `trans_type` and `gears`, and the row is dropped and logged. | Simplest option; the drop is logged. | 0 rows (every code is valid) |
+| N9 | Apply D3 exactly as written; do **not** extend it. Suspected hybrids whose names lack "Hybrid" / "HEV" are kept and only reported. | D3 is an agreed decision. | 75 rows match suspicious names (Prius, Niro, Insight, Venza, Sienna, Lexus …h/…h+); 70 rows have city ≤ highway consumption (the two sets may overlap). |
+| N10 | Add `pytest.ini` (so `pytest -q` can import `src`) and ignore `.pytest_cache/`. | Allows running tests from the repository root. | 0 |
+| N11 | Use a `.venv` with Python 3.13; keep `>=` version constraints in `requirements.txt`. | Follows the existing file. | 0 |
+| N12 | Figures 02 and 10 use one panel per group (grey background = all data) instead of overlaid colours. Panel 8 of figure 10 plots the slope with a 95% confidence interval. | Overlaying 4–7 colours on a scatter plot is hard to read. | 0 |
+| N13 | Commit the two raw CSV files and `fuel_clean.csv`. Do not commit `fuel_merged.csv`: it is only the two raw files concatenated, no code uses it, and `load_raw()` recreates it. | `.gitignore` does not block them; the raw files are about 0.9 MB. | The six leakage columns remain only in the raw files. |
+| N14 | Submit the `data/` folder inside `Group [Group-ID].zip` rather than a Google Drive link. | The assignment (section 4) allows a dataset folder; Drive is only for very large data, and this data is under 1 MB. An inaccessible link costs 50% of the grade. | 0 |
+
+## 3. Open questions
+
+**Resolve early (they affect the model results):**
+
+1. **Suspected hybrids remain in the data (N9).** Rule D3 only catches "Hybrid" / "HEV" in the name. 75 rows still have suspicious names and 70 rows have city ≤ highway consumption (`02_eda.ipynb`, section 15). The second signal also flags some vehicles that do not look like hybrids by name, so it is not conclusive. The team should decide whether to extend D3; if so, everything must be re-run.
+2. **Configurations repeated across years (D5).** 57.7% of test rows share make, model, specification and target with a training row, and 33.5% of test rows match a training row on every feature (including year) and on the target. Test metrics may therefore be optimistic for entirely new vehicles. Suggestion: keep the shared `split()` and additionally report `GroupKFold` grouped by (`make`, `model`) for comparison.
+3. **Few distinct feature combinations.** Without `model_year`, the 4,228 rows contain only 393 distinct feature combinations. Many vehicles are identical as far as the model can see, and the error between them is variance the model cannot explain.
+
+**Implementation decisions awaiting confirmation:**
+
+- N7: `AV1` is mapped to `gears = 1` (28 rows). Should every AV vehicle use `gears = 0` instead?
+- N8: invalid transmission codes cause the row to be dropped (currently none).
+- N9: the hybrid rule is not extended (question 1 above).
+- N12: how figures 02 and 10 are laid out.
+- N13: CSV files are committed to git.
+- N14: the `data/` folder is submitted in the archive instead of a Drive link.
+
+## 4. Submission checklist
+
+1. Fill in the Group ID in `README.md` and in the archive name.
+2. Re-run all notebooks and write the commentary in your own words: the assignment (section 1) allows AI only as a reference, and over-reliance can cost up to 50% of the grade.
+3. If a GitHub link is submitted instead of the code folder, check that the repository opens in a private browser window (a broken link costs 50% of the grade).
