@@ -17,6 +17,13 @@ CATEGORICAL = ["fuel_type", "trans_type", "vehicle_group"]
 REFERENCE = ["X", "A", "small_car"]  # reference levels, in the same order as CATEGORICAL
 
 
+def make_m1():
+    """M1 (Trần Đình Khoa): comb_l100 ~ engine_size_l (2 columns including the intercept)."""
+    features = ["engine_size_l"]
+    pre = ColumnTransformer([("num", "passthrough", features)], verbose_feature_names_out=False)
+    return features, Pipeline([("prep", pre), ("lr", LinearRegression())])
+
+
 def make_m3():
     """M3 (Trịnh Tấn Phát): comb_l100 ~ BASE without cylinders (17 columns including the intercept)."""
     features = NUMERIC_M3 + CATEGORICAL
@@ -41,7 +48,7 @@ def build_models() -> dict:
       M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp before evaluate)
       M5 – Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l × vehicle_group
     """
-    return {"M3": make_m3()}
+    return {"M1": make_m1(), "M3": make_m3()}
 
 
 def main():
