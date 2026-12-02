@@ -1,6 +1,6 @@
-"""Các hàm tạo / biến đổi feature.
+"""Feature construction and transformation helpers.
 
-Người phụ trách: [Tên]
+Owner: [Name]
 """
 import numpy as np
 import pandas as pd
@@ -8,7 +8,7 @@ import pandas as pd
 TRANS_TYPES = ["A", "AM", "AS", "AV", "M"]
 TRANS_PATTERN = r"^([A-Z]+?)(\d*)$"
 
-# vehicle_group -> các vehicle_class gốc (viết thường; "sport utility vehicle" đã đổi thành "suv")
+# vehicle_group -> original vehicle_class values (lower-case; "sport utility vehicle" is renamed to "suv")
 VEHICLE_GROUPS = {
     "small_car": ["two-seater", "minicompact", "subcompact", "compact"],
     "large_car": ["mid-size", "full-size"],
@@ -20,7 +20,7 @@ VEHICLE_GROUPS = {
 }
 CLASS_TO_GROUP = {cls: group for group, classes in VEHICLE_GROUPS.items() for cls in classes}
 
-# Luật dự phòng (D10), xét theo thứ tự: (các từ khóa phải có đủ một trong các bộ, nhóm)
+# Fallback rules (D10), checked in order: (keyword sets - all keywords of at least one set must be present, group)
 KEYWORD_RULES = [
     ([("suv", "small")], "suv_small"),
     ([("suv",)], "suv_standard"),
@@ -35,13 +35,13 @@ HYBRID_PATTERN = r"\bhybrid\b|\bhev\b"
 
 
 def parse_transmission(df: pd.DataFrame, col: str = "transmission") -> pd.DataFrame:
-    """Tách mã hộp số (vd: 'AS8', 'M6', 'AV') thành 3 cột:
+    """Split a transmission code (e.g. 'AS8', 'M6', 'AV') into 3 columns:
     - trans_type : A, AM, AS, AV, M
-    - gears      : số cấp số; AV không có số đi kèm -> 0 (D9)
-    - is_cvt     : 1 nếu AV, ngược lại 0 (D9)
+    - gears      : number of gears; AV without a number -> 0 (D9)
+    - is_cvt     : 1 if AV, otherwise 0 (D9)
 
-    Mã không hợp lệ (không khớp regex, loại lạ, hoặc thiếu số cấp mà không phải AV)
-    -> trans_type và gears là NA; preprocess() sẽ bỏ dòng đó và ghi vào log.
+    Invalid codes (regex mismatch, unknown type, or missing gear count for a non-AV type)
+    -> trans_type and gears are NA; preprocess() drops the row and records it in the log.
     """
     out = df.copy()
     parts = out[col].astype("string").str.strip().str.extract(TRANS_PATTERN)
@@ -64,11 +64,11 @@ def _class_to_group(name: str) -> str:
     for alternatives, group in KEYWORD_RULES:
         if any(all(word in key for word in words) for words in alternatives):
             return group
-    raise ValueError(f"Không ánh xạ được phân khúc xe: {name!r}")
+    raise ValueError(f"Cannot map vehicle class: {name!r}")
 
 
 def group_vehicle_class(df: pd.DataFrame, col: str = "vehicle_class") -> pd.DataFrame:
-    """Gom các phân khúc chi tiết thành 7 nhóm lớn, thêm cột `vehicle_group`."""
+    """Group detailed vehicle classes into 7 groups and add the `vehicle_group` column."""
     out = df.copy()
     mapping = {name: _class_to_group(name) for name in out[col].unique()}
     out["vehicle_group"] = out[col].map(mapping)
@@ -76,7 +76,7 @@ def group_vehicle_class(df: pd.DataFrame, col: str = "vehicle_class") -> pd.Data
 
 
 def flag_hybrid(df: pd.DataFrame, col: str = "model") -> pd.DataFrame:
-    """Thêm cột tạm `is_hybrid` = 1 nếu tên mẫu xe có từ 'hybrid' hoặc 'HEV' (D3)."""
+    """Add a temporary `is_hybrid` column = 1 if the model name contains 'hybrid' or 'HEV' (D3)."""
     out = df.copy()
     out["is_hybrid"] = (
         out[col].str.contains(HYBRID_PATTERN, case=False, regex=True, na=False).astype(int)
@@ -85,8 +85,8 @@ def flag_hybrid(df: pd.DataFrame, col: str = "model") -> pd.DataFrame:
 
 
 def add_model_specific_features(df: pd.DataFrame, model_name: str) -> pd.DataFrame:
-    """Feature riêng cho từng model (vd: engine_size² cho M5, tương tác cho M5).
+    """Model-specific features (e.g. interaction terms for M5).
 
-    TODO: mỗi người bổ sung nhánh cho model của mình.
+    TODO: each owner adds a branch for their own model.
     """
     return df

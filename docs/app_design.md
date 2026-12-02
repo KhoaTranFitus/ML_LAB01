@@ -1,159 +1,158 @@
-# Thiết kế ứng dụng so sánh tiêu hao nhiên liệu
+# App Design: Fuel Consumption Comparison
 
-Tài liệu cho người làm app (task R17–R19 trong `docs/phan_cong_lab01.xlsx`). Đáp ứng mục 3.4 của đề.
+Design of the Streamlit app that satisfies section 3.4 of the assignment.
 
-## 1. Mục tiêu
+## 1. Goal
 
-Người dùng chọn **2 xe**, xem mức tiêu hao dự đoán (L/100 km) của từng xe, biết **xe nào tốn hơn** và **vì sao**.
+The user picks **two vehicles**, sees the predicted fuel consumption (L/100 km) of each, and learns **which one uses more fuel and why**.
 
-| Yêu cầu của đề (mục 3.4) | Phần đáp ứng trong app |
+| Assignment requirement (section 3.4) | How the app meets it |
 |---|---|
-| Nhập dữ liệu mới hoặc chỉnh thông số để dự đoán | Khung chọn xe và mục "Chỉnh thông số" (mục 3) |
-| Hiển thị kết quả rõ ràng | Biểu đồ ① so sánh theo tên xe (mục 4.1) |
-| Biểu đồ giúp hiểu feature ảnh hưởng dự đoán thế nào | Biểu đồ ② xu hướng theo dung tích (mục 4.2); tab phân khúc (mục 4.3, tùy chọn) |
-| (Tùy chọn) Chỉ số hiệu năng của model | Dòng sai số trung bình và mục "Thông tin model" (mục 4.4) |
+| Enter new data or adjust parameters to get a prediction | Vehicle selector and "Adjust specifications" panel (section 3) |
+| Display results clearly | Chart ① comparison by vehicle name (section 4.1) |
+| Charts that show how features affect the prediction | Chart ② trend by engine size (section 4.2); vehicle-group tab (section 4.3, optional) |
+| (Optional) Model performance metrics | Mean-error line and "Model information" panel (section 4.4) |
 
-## 2. Bố cục
+## 2. Layout
 
-Streamlit, `st.columns([1, 2, 1])`.
+Streamlit with `st.columns([1, 2, 1])`.
 
 ```
 ┌──────────────┬────────────────────────────────────┬──────────────┐
-│   XE A       │  ① So sánh theo tên xe              │   XE B       │
-│              │     B tốn hơn A 2,3 L/100 km (+26%)  │              │
-│ [Hãng   ▼]   │     [biểu đồ cột: A, B nổi bật,      │ [Hãng   ▼]   │
-│ [Model  ▼]   │      các xe cùng phân khúc làm nền]  │ [Model  ▼]   │
-│ [Năm    ▼]   │                                    │ [Năm    ▼]   │
-│              │  ② Xu hướng theo dung tích           │              │
-│ Phiên bản:   │     [2 đường A, B + 2 chấm]          │ Phiên bản:   │
-│ 2.0L·4·AS8   │     (tab phụ: theo phân khúc)        │ 5.3L·8·A8    │
+│  VEHICLE A   │  ① Comparison by vehicle            │  VEHICLE B   │
+│              │     B uses 2.3 L/100 km more (+26%)  │              │
+│ [Make   ▼]   │     [bar chart: A and B highlighted, │ [Make   ▼]   │
+│ [Model  ▼]   │      same-group vehicles as context] │ [Model  ▼]   │
+│ [Year   ▼]   │                                    │ [Year   ▼]   │
+│              │  ② Trend by engine size              │              │
+│ Variant:     │     [2 lines A, B + 2 markers]       │ Variant:     │
+│ 2.0L·4·AS8   │     (secondary tab: by group)        │ 5.3L·8·A8    │
 │              │                                    │              │
-│ ▸ Chỉnh      │  Sai số trung bình của model:        │ ▸ Chỉnh      │
-│   thông số   │  ±0,x L/100 km                       │   thông số   │
-│              │  ▸ Thông tin model                   │              │
+│ ▸ Adjust     │  Mean model error:                   │ ▸ Adjust     │
+│   specs      │  ±0.x L/100 km                       │   specs      │
+│              │  ▸ Model information                 │              │
 └──────────────┴────────────────────────────────────┴──────────────┘
 ```
 
-Hai cột bên là **khung chọn xe giống hệt nhau**: viết một hàm, gọi hai lần với `key` khác nhau. Cột giữa là kết quả và biểu đồ.
+The two side columns are an **identical vehicle selector**: write one function and call it twice with different `key` values. The middle column holds results and charts.
 
-Màu cố định cho cả app: **xe A một màu, xe B một màu**, dùng thống nhất ở khung chọn xe, biểu đồ ① và biểu đồ ②.
+Colours are fixed across the whole app: **one colour for vehicle A, one for vehicle B**, used consistently in the selector, chart ① and chart ②.
 
-## 3. Khung chọn xe
+## 3. Vehicle selector
 
-### 3.1 Ba ô bắt buộc
+### 3.1 Three required inputs
 
-| # | Ô | Kiểu | Lấy từ |
+| # | Input | Widget | Source |
 |---|---|---|---|
-| 1 | Hãng | `st.selectbox` (gõ để tìm) | `make` |
-| 2 | Model | Chỉ model của hãng đã chọn | `model` |
-| 3 | Năm | Chỉ các năm có model đó; chỉ có 1 năm thì tự chọn | `model_year` |
+| 1 | Make | `st.selectbox` (type to search) | `make` |
+| 2 | Model | Only models of the selected make | `model` |
+| 3 | Year | Only years in which that model exists; auto-selected if there is just one | `model_year` |
 
-Chọn xong 3 ô là có kết quả. Mọi thông số kỹ thuật lấy từ `data/processed/fuel_clean.csv`.
+Once all three are chosen a result is shown. All specifications come from `data/processed/fuel_clean.csv`.
 
-### 3.2 Phiên bản mặc định
+### 3.2 Default variant
 
-21% bộ (hãng, model, năm) có nhiều phiên bản (vd: Chevrolet Silverado 4WD 2021 có 7 bản, tiêu hao thực đo 10,0–14,1 L/100 km). Dữ liệu **không có số xe bán ra**, nên không xác định được bản "phổ biến nhất". App chọn **phiên bản mặc định** theo quy tắc, bước trước hòa thì sang bước sau:
+21% of (make, model, year) combinations have several variants (for example, the 2021 Chevrolet Silverado 4WD has 7 variants, with measured consumption of 10.0–14.1 L/100 km). The data has **no sales figures**, so the "most popular" variant cannot be determined. The app picks a **default variant** by rule; each step breaks ties left by the previous one:
 
-1. Bản (cùng `engine_size_l`, `cylinders`, `transmission`, `fuel_type`, `vehicle_class`) **có mặt ở nhiều năm nhất** của model đó.
-2. Bản có **dung tích nhỏ nhất**.
-3. Bản đứng đầu danh sách.
+1. The variant (same `engine_size_l`, `cylinders`, `transmission`, `fuel_type`, `vehicle_class`) that **appears in the most years** for that model.
+2. The variant with the **smallest engine size**.
+3. The first variant in the list.
 
-Ghi dưới khung chọn xe: *"Model này có 7 phiên bản. Đang dùng bản 2.7L · 4 xi-lanh · A8. Đổi trong Chỉnh thông số."* Không dùng chữ "phổ biến nhất".
+Show below the selector: *"This model has 7 variants. Using 2.7L · 4 cylinders · A8. Change it under Adjust specifications."* Do not use the words "most popular".
 
-### 3.3 Chỉnh thông số (`st.expander`, gập sẵn)
+### 3.3 Adjust specifications (`st.expander`, collapsed)
 
-| Thông số | Mặc định | Ghi chú |
+| Parameter | Default | Notes |
 |---|---|---|
-| Phiên bản | Theo mục 3.2 | Chỉ hiện khi có > 1 bản; xếp theo dung tích tăng dần; nhãn `2.7L · 4 xi-lanh · A8 · Xăng thường` |
-| Dung tích (L) | Theo phiên bản | Thanh trượt 1,0–8,0, bước 0,1 |
-| Số xi-lanh | Theo phiên bản | Chỉ các giá trị có trong dữ liệu |
-| Loại hộp số, số cấp | Theo phiên bản | Tên dễ hiểu: Tự động (A), Tự động có chọn số (AS), Tự động hóa số sàn (AM), Vô cấp – CVT (AV), Số sàn (M) |
-| Nhiên liệu | Theo phiên bản | Xăng thường (X), Xăng cao cấp (Z), Dầu diesel (D), E85 (E) |
-| Phân khúc | Theo phiên bản | Xe nhỏ, Sedan lớn, Wagon, SUV nhỏ, SUV lớn, Bán tải, Van |
+| Variant | Per section 3.2 | Shown only if there is more than one variant; sorted by engine size; label format `2.7L · 4 cyl · A8 · Regular gasoline` |
+| Engine size (L) | From the variant | Slider 1.0–8.0, step 0.1 |
+| Cylinders | From the variant | Only values present in the data |
+| Transmission type, gears | From the variant | Readable names: Automatic (A), Automatic with select shift (AS), Automated manual (AM), Continuously variable – CVT (AV), Manual (M) |
+| Fuel | From the variant | Regular gasoline (X), Premium gasoline (Z), Diesel (D), E85 (E) |
+| Vehicle group | From the variant | Small car, Large car, Wagon, Small SUV, Standard SUV, Pickup, Van |
 
-Khi người dùng **sửa bất kỳ thông số nào** (trừ chọn phiên bản), nhãn xe đổi thành *"Xe tùy chỉnh (dựa trên …)"* và không hiện giá trị thực đo nữa.
+When the user **changes any parameter** other than the variant, the label becomes *"Custom vehicle (based on …)"* and the measured value is no longer shown.
 
-## 4. Cột giữa
+## 4. Middle column
 
-### 4.1 Biểu đồ ① – So sánh theo tên xe (hiển thị kết quả)
+### 4.1 Chart ① – Comparison by vehicle (results display)
 
-Biểu đồ cột ngang, mỗi xe một hàng, trục là L/100 km.
+Horizontal bar chart, one row per vehicle, axis in L/100 km.
 
-- **Xe A và xe B:** cột **dự đoán**, tô đậm theo màu của xe; thêm một dấu (◆) ở vị trí **thực đo** nếu là xe có thật và chưa chỉnh thông số. Ghi số trên cột (vd `8,9`).
-- **Xe nền:** với mỗi xe A, B lấy **3 xe khác cùng `vehicle_group`**, năm mới nhất có trong dữ liệu, dung tích gần nhất với xe đó (dùng phiên bản mặc định của mỗi model). Hiển thị giá trị **thực đo**, tô xám nhạt. Không trùng model với A, B.
-- Nhãn mỗi hàng: tên xe kèm dung tích, vd `Honda CR-V (1.5L)`.
-- Xếp các hàng theo L/100 km tăng dần.
-- Chú thích ngắn: *"Cột đậm: dự đoán của model. ◆: thực đo. Cột xám: thực đo của xe cùng phân khúc."*
+- **Vehicles A and B:** a **predicted** bar in the vehicle's colour, plus a ◆ marker at the **measured** value if the vehicle exists in the data and has not been customised. Print the value on the bar (e.g. `8.9`).
+- **Context vehicles:** for each of A and B, take **3 other vehicles in the same `vehicle_group`**, latest year available, closest engine size (using each model's default variant). Show the **measured** value in light grey. Never reuse the model of A or B.
+- Row label: vehicle name with engine size, e.g. `Honda CR-V (1.5L)`.
+- Sort rows by L/100 km ascending.
+- Caption: *"Solid bars: model prediction. ◆: measured. Grey bars: measured values of vehicles in the same group."*
 
-Phía trên biểu đồ là câu so sánh: *"B tốn hơn A 2,3 L/100 km (+26%)"* (tính từ dự đoán).
+Above the chart, a comparison sentence based on the predictions: *"B uses 2.3 L/100 km more than A (+26%)"*.
 
-Nếu xe là xe có thật và chưa chỉnh thông số, ghi nhỏ dưới biểu đồ: *"Xe này có trong dữ liệu huấn luyện, nên dự đoán thường sát thực đo; độ chính xác chung của model xem ở mục Thông tin model."*
+If the vehicle exists in the data and is not customised, add a small note below the chart: *"This vehicle is in the training data, so the prediction is usually close to the measured value; see Model information for the model's overall accuracy."*
 
-### 4.2 Biểu đồ ② – Xu hướng theo dung tích (feature ảnh hưởng dự đoán)
+### 4.2 Chart ② – Trend by engine size (how a feature affects the prediction)
 
-- **Trục ngang:** dung tích động cơ 1,0–8,0 L. **Trục dọc:** tiêu hao dự đoán (L/100 km).
-- **Đường A:** giữ mọi thông số của xe A, chỉ thay dung tích, gọi `model.predict()` cho từng giá trị (bước 0,1 L). **Đường B:** tương tự với xe B.
-- **Hai chấm:** vị trí thật của xe A, xe B trên đường của mình.
-- **Nét liền / nét đứt:** đoạn dung tích nằm trong khoảng [min, max] của các xe cùng số xi-lanh trong dữ liệu vẽ nét liền; ngoài khoảng đó vẽ nét đứt (tổ hợp dung tích – số xi-lanh không có trong dữ liệu). Nếu model chính không dùng `cylinders` (M3), dùng khoảng [min, max] dung tích của cùng `vehicle_group`.
-- Chú thích dưới biểu đồ:
-  *"Độ dốc của đường: dung tích ảnh hưởng đến tiêu hao thế nào. Khoảng cách dọc giữa hai đường: phần chênh do phân khúc, nhiên liệu, hộp số. Khoảng cách ngang giữa hai chấm: phần chênh do dung tích."*
+- **X axis:** engine size 1.0–8.0 L. **Y axis:** predicted consumption (L/100 km).
+- **Line A:** keep every specification of vehicle A, vary only the engine size, and call `model.predict()` for each value (step 0.1 L). **Line B:** the same for vehicle B.
+- **Two markers:** the actual position of vehicle A and vehicle B on their own lines.
+- **Solid / dashed:** engine sizes inside the [min, max] range of vehicles with the same cylinder count in the data are drawn solid; outside that range (a combination of engine size and cylinders not present in the data) they are dashed. If the main model does not use `cylinders` (M3), use the [min, max] engine-size range of the same `vehicle_group` instead.
+- Caption below the chart: *"Slope of a line: how engine size affects consumption. Vertical gap between the lines: the difference caused by vehicle group, fuel and transmission. Horizontal gap between the markers: the difference caused by engine size."*
 
-Không đọc hệ số model; chỉ gọi `predict()`, nên dùng được cho mọi model chính (M1–M5).
+The chart does not read model coefficients; it only calls `predict()`, so it works with any main model (M1–M5).
 
-### 4.3 Tab phụ – Dự đoán theo phân khúc (tùy chọn)
+### 4.3 Secondary tab – Prediction by vehicle group (optional)
 
-Đặt cạnh biểu đồ ② bằng `st.tabs(["Theo dung tích", "Theo phân khúc"])`.
+Placed next to chart ② with `st.tabs(["By engine size", "By vehicle group"])`.
 
-- Biểu đồ cột, 7 cột cho 7 `vehicle_group`. Mỗi cột: dự đoán khi giữ mọi thông số của **xe A**, chỉ đổi phân khúc.
-- Cột phân khúc thật của xe A tô đậm.
-- Cho thấy ảnh hưởng của một feature phân loại, bổ sung cho biểu đồ ② (feature dạng số).
+- Bar chart with 7 bars, one per `vehicle_group`. Each bar is the prediction when every specification of **vehicle A** is kept and only the vehicle group changes.
+- The bar for vehicle A's actual group is highlighted.
+- Shows the effect of a categorical feature, complementing chart ② (a numeric feature).
 
-### 4.4 Sai số và thông tin model
+### 4.4 Error and model information
 
-- Dòng chính: *"Sai số trung bình của model: ±{MAE} L/100 km"*, MAE trên tập test.
-- `st.expander("Thông tin model")`, gập sẵn: tên model chính (vd `M2 – Đầy đủ thông số`), R², RMSE, MAE trên tập test, và RMSE của GroupKFold nếu `comparison.csv` có.
-- Đọc từ `results/comparison.csv`, không gõ tay.
+- Main line: *"Mean model error: ±{MAE} L/100 km"*, with MAE taken from the test set.
+- `st.expander("Model information")`, collapsed: name of the main model (e.g. `M2 – Full specification`), R², RMSE and MAE on the test set, and the GroupKFold RMSE if `comparison.csv` contains it.
+- Read from `results/comparison.csv`; never hard-code.
 
-## 5. Dữ liệu và file dùng
+## 5. Data and files
 
-| File | Dùng để |
+| File | Used for |
 |---|---|
-| `data/processed/fuel_clean.csv` | Danh sách hãng, model, năm, phiên bản; giá trị thực đo; xe nền ở biểu đồ ①; khoảng dung tích ở biểu đồ ② |
-| `models/best_model.pkl` | Dự đoán |
-| `results/comparison.csv` | Sai số và chỉ số model |
+| `data/processed/fuel_clean.csv` | Makes, models, years and variants; measured values; context vehicles in chart ①; engine-size ranges in chart ② |
+| `models/best_model.pkl` | Predictions |
+| `results/comparison.csv` | Model error and metrics |
 
-**Yêu cầu với `best_model.pkl` (thống nhất với task R16):**
-- Là một `sklearn.pipeline.Pipeline` (ColumnTransformer one-hot + LinearRegression), nhận vào DataFrame có đúng tên cột như lúc train và trả ra L/100 km.
-- Nếu model chính là **M4 (log target)**: lưu bằng `TransformedTargetRegressor(func=np.log, inverse_func=np.exp)` để `predict()` trả thẳng L/100 km; app không phải tự `exp`.
-- Nếu model chính là **M5**: phần tương tác nằm trong pipeline, app chỉ đưa vào các feature gốc.
+**Requirements for `best_model.pkl`** (agreed with the model-selection step in [model_design.md](model_design.md)):
+- A `sklearn.pipeline.Pipeline` (one-hot `ColumnTransformer` + `LinearRegression`) that accepts a DataFrame with the same column names as at training time and returns L/100 km.
+- If the main model is **M4 (log target)**: save it with `TransformedTargetRegressor(func=np.log, inverse_func=np.exp)` so that `predict()` returns L/100 km directly; the app never applies `exp` itself.
+- If the main model is **M5**: the interaction terms live inside the pipeline, and the app passes only the original features.
 
-Feature đưa vào model lấy qua `src/features.py` và `get_feature_lists()` như lúc train, không viết lại logic. Danh sách xe tự cập nhật nếu cuộc họp R08 đổi quy tắc lọc hybrid, vì app đọc từ `fuel_clean.csv`.
+Features are passed to the model through `src/features.py` and `get_feature_lists()` exactly as at training time; do not re-implement that logic. If the hybrid-filtering rule changes (see open question 1 in [decisions.md](decisions.md)), the vehicle list updates itself because the app reads `fuel_clean.csv`.
 
-## 6. Mức ưu tiên và phân task
+## 6. Priorities and effort
 
-| Mức | Phần | Task | Giờ |
-|---|---|---|---|
-| Bắt buộc | Khung chọn xe (3.1, 3.2), Chỉnh thông số (3.3), câu so sánh | R17 | 5 |
-| Bắt buộc | Biểu đồ ① (4.1) | R17 | 2 |
-| Bắt buộc | Biểu đồ ② (4.2) | R18 | 3 |
-| Bắt buộc | Dòng sai số và Thông tin model (4.4) | R19 | 1 |
-| Tùy chọn | Tab theo phân khúc (4.3) | R18 | 1 |
-| Tùy chọn | Nét đứt ngoài vùng dữ liệu ở biểu đồ ② | R18 | 1 |
+| Priority | Part | Hours |
+|---|---|---|
+| Required | Vehicle selector (3.1, 3.2), Adjust specifications (3.3), comparison sentence | 5 |
+| Required | Chart ① (4.1) | 2 |
+| Required | Chart ② (4.2) | 3 |
+| Required | Error line and Model information (4.4) | 1 |
+| Optional | Vehicle-group tab (4.3) | 1 |
+| Optional | Dashed lines outside the data range in chart ② | 1 |
 
-Phần bắt buộc khoảng **11 giờ**. Làm hết phần bắt buộc, chạy thử, rồi mới làm tùy chọn.
+The required part takes about **11 hours**. Finish it, test it, and only then work on the optional parts. Packaging (`requirements.txt` and a test on a clean machine) takes about 2 more hours.
 
-## 7. Kiểm tra trước khi bàn giao
+## 7. Acceptance checks
 
-- Chọn 2 xe bất kỳ: có dự đoán, câu so sánh, đủ 2 biểu đồ, không lỗi.
-- Model chỉ có 1 năm hoặc 1 phiên bản: ô Năm và Phiên bản tự chọn, không lỗi.
-- Chỉnh thông số: nhãn đổi thành "Xe tùy chỉnh", dấu thực đo biến mất.
-- Chấm của xe A, B ở biểu đồ ② nằm đúng trên đường và đúng bằng dự đoán ở biểu đồ ①.
-- Số MAE trên app khớp `results/comparison.csv`.
-- Chạy `streamlit run app/app.py` trên máy sạch sau khi cài `requirements.txt` (task R20).
+- Any two vehicles: a prediction, the comparison sentence and both charts appear, with no errors.
+- A model with a single year or variant: the Year and Variant inputs are auto-selected, with no errors.
+- Adjusting a specification: the label changes to "Custom vehicle" and the measured marker disappears.
+- The markers of A and B in chart ② lie on their lines and equal the predictions in chart ①.
+- The MAE shown in the app matches `results/comparison.csv`.
+- `streamlit run app/app.py` works on a clean machine after installing `requirements.txt`.
 
-## 8. Ngoài phạm vi
+## 8. Out of scope
 
-- Lượng nhiên liệu cộng dồn theo năm, chi phí nhiên liệu, giá xe.
-- Dự đoán theo năm dương lịch tương lai: `model_year` gần như không ảnh hưởng (p = 0,75) và dữ liệu chỉ có 2021–2025.
-- Chế độ tự nhập xe không có trong danh sách (dùng "Chỉnh thông số" trên một xe gần giống).
-- Xe hybrid, xe điện.
+- Cumulative fuel use over the years, fuel cost, vehicle price.
+- Predictions for future calendar years: `model_year` has almost no effect (p = 0.75) and the data only covers 2021–2025.
+- Free-form entry of a vehicle that is not in the list (use "Adjust specifications" on a similar vehicle instead).
+- Hybrid and electric vehicles.
