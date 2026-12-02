@@ -1,6 +1,6 @@
 # Tổng kết tuần 1 và đề xuất mô hình
 
-Số liệu lấy từ code đã chạy (`results/cleaning_log.csv`, `notebooks/02_eda.ipynb`). Biểu đồ nằm trong `results/figures/`. Chi tiết quyết định: `docs/decisions_week1.md`.
+Số liệu lấy từ code đã chạy (`results/cleaning_log.csv`, `notebooks/02_eda.ipynb`). Biểu đồ nằm trong `results/figures/`.
 
 **Tuần này chưa train model chính thức.** Các hệ số và R² dưới đây là hồi quy khám phá trên toàn bộ dữ liệu.
 
@@ -8,17 +8,17 @@ Số liệu lấy từ code đã chạy (`results/cleaning_log.csv`, `notebooks/
 
 ### 1.1 Các bước làm sạch
 
-| Bước | Mã | Dòng trước | Dòng sau | Bị bỏ |
-|---|---|---:|---:|---:|
-| Đọc và ghép 2021–2025 | D1, D2, N2, N3 | – | 4.355 | – |
-| 1. Bỏ dòng trống / chú thích | – | 4.355 | 4.355 | 0 |
-| 2. Ép kiểu số, bỏ dòng thiếu target | – | 4.355 | 4.355 | 0 |
-| 3. Giá trị thiếu ở feature | D11 | 4.355 | 4.355 | 0 |
-| 4. Xóa dòng trùng hoàn toàn | D5 | 4.355 | 4.355 | 0 |
-| 5. Bỏ xe hybrid | D3, N9 | 4.355 | 4.228 | 127 |
-| 6. Lọc nhiên liệu E / N (E = 1,25% → giữ) | D4 | 4.228 | 4.228 | 0 |
-| 7. Tách hộp số, gom phân khúc | D9, D10, N4, N8 | 4.228 | 4.228 | 0 |
-| 8. Bỏ 6 cột rò rỉ | – | 4.228 | 4.228 | 0 |
+| Bước | Dòng trước | Dòng sau | Bị bỏ |
+|---|---:|---:|---:|
+| Đọc và ghép 2021–2025 | – | 4.355 | – |
+| 1. Bỏ dòng trống / chú thích | 4.355 | 4.355 | 0 |
+| 2. Ép kiểu số, bỏ dòng thiếu target | 4.355 | 4.355 | 0 |
+| 3. Giá trị thiếu ở feature | 4.355 | 4.355 | 0 |
+| 4. Xóa dòng trùng hoàn toàn | 4.355 | 4.355 | 0 |
+| 5. Bỏ xe hybrid | 4.355 | 4.228 | 127 |
+| 6. Lọc nhiên liệu E / N (E = 1,25% → giữ) | 4.228 | 4.228 | 0 |
+| 7. Tách hộp số, gom phân khúc | 4.228 | 4.228 | 0 |
+| 8. Bỏ 6 cột rò rỉ | 4.228 | 4.228 | 0 |
 
 Kết quả: `data/processed/fuel_clean.csv`, 4.228 dòng, 13 cột. `split()` chia 3.382 train / 846 test.
 
@@ -54,13 +54,13 @@ Kết quả: `data/processed/fuel_clean.csv`, 4.228 dòng, 13 cột. `split()` c
 - **Độ cong nhỏ khi xét một biến:** thêm `engine_size_l²` đổi R² 0,6498 → 0,6560 (+0,0062), hệ số bậc hai −0,109 (notebook 02, mục 12.2).
 - **Hộp số và năm:** trung vị AV là 7,7 so với 10,9–11,9 ở các loại khác, số cấp không cho xu hướng tăng đều (`06_trans_vs_target.png`); trung bình theo năm chỉ dao động 11,09–11,32, hệ số khám phá −0,010/năm với p = 0,75 (`07_year_trend.png`).
 
-## 3. Năm mô hình đã chốt (D7)
+## 3. Năm mô hình đã chốt
 
 Tất cả là Linear Regression (OLS), dùng chung `load_raw()`, `preprocess()`, `split()`, `evaluate()`.
 
 Quy ước chung:
 - One-hot nằm trong pipeline của từng model, bỏ một mức tham chiếu. Đề nghị cả nhóm dùng: `fuel_type = X`, `trans_type = A`, `vehicle_group = small_car`.
-- Không dùng `is_cvt` cùng với one-hot `trans_type` (N6).
+- Không dùng `is_cvt` cùng với one-hot `trans_type` (`is_cvt` trùng hoàn toàn với cột `trans_type = AV`).
 - Cross-validation: đề nghị `KFold(n_splits=5, shuffle=True, random_state=42)` trên tập train cho mọi model.
 - Số cột ghi dưới đây gồm cả hệ số chặn; đã kiểm tra ma trận thiết kế M1, M2, M3, M5 trên tập train đủ hạng.
 
@@ -150,33 +150,22 @@ Ký hiệu **BASE** = `engine_size_l + cylinders + gears + model_year + C(fuel_t
 | Lê Minh Đức | M4 |
 | Lại Minh Thông | M5 |
 
-Chi tiết và tiêu chuẩn chung cho mỗi notebook: `docs/phan_cong.md`.
+### Mỗi notebook model phải có
 
-## 4. Câu hỏi còn mở
+1. **Thiết kế và lý do:** công thức, feature, số liệu hoặc biểu đồ EDA làm căn cứ.
+2. **Dữ liệu chung:** `preprocess(load_raw(), save=False)` và `split()` từ `src/common.py`; không tự chia lại dữ liệu.
+3. **Mã hóa chung:** one-hot bỏ nhóm tham chiếu `fuel_type = X`, `trans_type = A`, `vehicle_group = small_car`; không dùng `is_cvt` cùng `trans_type`.
+4. **Đánh giá trên tập test:** `evaluate()` (MAE, MSE, RMSE, R²), trên đơn vị L/100 km.
+5. **Cross-validation trên tập train:** `KFold(n_splits=5, shuffle=True, random_state=42)`, RMSE trung bình ± độ lệch chuẩn.
+6. **Hệ số:** bảng hệ số (`statsmodels`: p-value, khoảng tin cậy 95%) và diễn giải các hệ số chính.
+7. **Biểu đồ residual:** lưu `results/figures/<model>_residuals.png`.
+8. **Nhận xét:** trả lời câu hỏi của model, so với M1 (M3–M5 so thêm với M2), điểm mạnh, điểm yếu; chỉ dựa trên kết quả model và dữ liệu.
+9. **Bàn giao:** notebook chạy hết không lỗi; gửi một dòng kết quả cho người làm bảng so sánh (Khoa); thêm model vào `build_models()` trong `src/train.py`.
 
-**Cần nhóm xem sớm (ảnh hưởng kết quả tuần 2):**
+## 4. Quyết định họp nhóm (R08)
 
-1. **Còn xe nghi là hybrid trong dữ liệu (N9).** Quy tắc D3 chỉ bắt từ "Hybrid"/"HEV". Còn 75 dòng có tên nghi vấn (Prius, Niro, Insight, Venza, Sienna, Lexus …h/…h+) và 70 dòng có tiêu hao thành phố ≤ cao tốc (notebook 02, mục 15). Dấu hiệu sau gồm cả một số xe không có vẻ là hybrid theo tên, nên chưa đủ để kết luận. Nhóm quyết định có mở rộng quy tắc D3 không; nếu có thì phải chạy lại toàn bộ.
-2. **Cấu hình lặp giữa các năm (D5).** 57,7% dòng test có cùng hãng, mẫu, thông số và target với một dòng train; 33,5% dòng test trùng toàn bộ feature (kể cả năm) và target với dòng train. Chỉ số test vì vậy có thể lạc quan đối với xe hoàn toàn mới. Gợi ý: giữ `split()` chung, báo cáo thêm `GroupKFold` theo (`make`, `model`) để đối chiếu.
-3. **Ít tổ hợp feature:** bỏ `model_year`, 4.228 dòng chỉ có 393 tổ hợp feature khác nhau; nhiều xe giống hệt nhau về đầu vào, sai số giữa chúng là phần model không giải thích được.
-
-**Các quyết định tự chọn cần xác nhận:**
-
-- N1: commit trên nhánh `data_EDA`; remote `origin` có sẵn (nhánh đã được người dùng push); `TASK_WEEK1.md` chưa commit.
-- N2: file 2025 đã có cột năm.
-- N3: chuẩn hóa tên "Coupe".
-- N4: đổi "Sport utility vehicle" thành "SUV".
-- N5: chữ ký `preprocess(df, save, return_log)`.
-- N6: không dùng `is_cvt` cùng one-hot `trans_type`.
-- N7: `AV1` → `gears = 1` (28 dòng). Nhóm xem có nên coi AV nào cũng là `gears = 0` không.
-- N8: mã hộp số không hợp lệ sẽ bị bỏ (hiện không có).
-- N9: không mở rộng quy tắc hybrid (câu 1).
-- N10, N11: `pytest.ini`, `.gitignore`, môi trường Python 3.13.
-- N12: cách trình bày biểu đồ 02 và 10.
-- N13: file CSV được commit vào git.
-- N14: nộp kèm thư mục `data/`, không dùng link Google Drive.
-## 5. Việc người dùng cần làm
-
-1. Điền mã nhóm (Group ID) vào `README.md` và tên file nộp.
-2. Đọc lại, chạy lại và tự viết lại phần nhận xét: đề (mục 1) chỉ cho dùng AI để tham khảo, lạm dụng có thể bị trừ đến 50%.
-3. Nếu nộp link GitHub thay cho thư mục code, kiểm tra repo mở được bằng cửa sổ ẩn danh (link hỏng bị trừ 50% điểm).
+| Mã | Câu hỏi | Quyết định | Ảnh hưởng |
+|---|---|---|---|
+| Q1 | Có bỏ thêm xe nghi là hybrid (Prius, Niro, Insight, Venza, Sienna, Lexus …h/…h+; khoảng 75 dòng) không? | Không. Chỉ bỏ xe có chữ "Hybrid"/"HEV" trong tên (127 dòng) | Giữ nguyên dữ liệu 4.228 dòng; không chạy lại |
+| Q2 | Cấu hình xe lặp giữa các năm (57,7% dòng test có cấu hình đã có trong train) làm điểm test lạc quan | Giữ `split()` chung; báo cáo thêm `GroupKFold` theo (`make`, `model`) trong bảng so sánh | Chỉ thêm ở notebook 08; không đổi notebook model |
+| Q3 | `AV1` (28 dòng) tính `gears = 1` hay `0`? | Giữ `gears = 1` (lấy số đi kèm mã hộp số) | Không sửa code; chỉ ảnh hưởng M2–M5 |

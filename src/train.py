@@ -3,6 +3,9 @@
 Chạy:  python -m src.train
 """
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline
 
 from src import config
 from src.common import load_raw, preprocess, split, evaluate
@@ -20,7 +23,16 @@ def build_models() -> dict:
       M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp trước khi evaluate)
       M5 – Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l × vehicle_group
     """
-    return {}
+    models = {}
+
+    # M1 – baseline: chỉ dung tích động cơ (notebooks/03_model_M1.ipynb)
+    m1_features = ["engine_size_l"]
+    models["M1"] = (m1_features, Pipeline([
+        ("pre", ColumnTransformer([("num", "passthrough", m1_features)])),
+        ("lr", LinearRegression()),
+    ]))
+
+    return models
 
 
 def main():
