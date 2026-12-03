@@ -11,6 +11,7 @@ from src.model_pipelines import (
     build_base_preprocessor,
     make_m2_pipeline,
 )
+from src.train import build_models, make_m2
 
 
 @pytest.fixture(scope="module")
@@ -101,3 +102,20 @@ def test_m2_joblib_round_trip(fitted_m2, data_split, tmp_path):
     joblib.dump(fitted_m2, path)
     restored = joblib.load(path)
     np.testing.assert_array_equal(restored.predict(X_test), fitted_m2.predict(X_test))
+
+
+def test_build_models_registers_m2_in_order():
+    models = build_models()
+    names = list(models)
+    assert "M2" in names
+    assert names.index("M2") == names.index("M1") + 1
+
+
+def test_make_m2_matches_base_pipeline(fitted_m2, data_split):
+    X_train, X_test, y_train, _ = data_split
+    features, pipeline = make_m2()
+    assert features == BASE_FEATURES
+    pipeline.fit(X_train[features], y_train)
+    np.testing.assert_array_equal(
+        pipeline.predict(X_test[features]), fitted_m2.predict(X_test)
+    )
