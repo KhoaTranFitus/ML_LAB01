@@ -13,7 +13,7 @@ from src.model_pipelines import (
     make_m2_pipeline,
     make_m5_pipeline,
 )
-from src.train import build_models, make_m2, make_m5
+from src.train import build_models, make_m2, make_m3, make_m4, make_m5
 
 M5_INTERACTION_LEVELS = ["large_car", "pickup", "suv_small", "suv_standard", "van", "wagon"]
 
@@ -196,3 +196,93 @@ def test_make_m5_registered(fitted_m5, data_split):
     np.testing.assert_array_equal(
         pipeline.predict(X_test[features]), fitted_m5.predict(X_test)
     )
+
+
+def _legacy_m3_pipeline():
+    """M3 as originally written (own encoder), kept as the reference for the refactor."""
+    from sklearn.compose import ColumnTransformer
+    from sklearn.linear_model import LinearRegression
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder
+
+    pre = ColumnTransformer(
+        [("cat", OneHotEncoder(drop=["X", "A", "small_car"], handle_unknown="ignore",
+                               sparse_output=False), BASE_CATEGORICAL)],
+        remainder="passthrough",
+        verbose_feature_names_out=False,
+    )
+    return Pipeline([("prep", pre), ("lr", LinearRegression())])
+
+
+def test_m3_encoding_is_m2_minus_cylinders(fitted_m2, data_split):
+    X_train, _, y_train, _ = data_split
+    features, m3 = make_m3()
+    m3.fit(X_train[features], y_train)
+    m3_names = list(m3[:-1].get_feature_names_out())
+    m2_names = [n for n in fitted_m2[:-1].get_feature_names_out() if n != "cylinders"]
+    assert "cylinders" not in m3_names
+    assert sorted(m3_names) == sorted(m2_names)
+    assert len(m3_names) + 1 == 17
+
+
+def test_m3_matches_legacy_predictions(data_split):
+    X_train, X_test, y_train, _ = data_split
+    features, m3 = make_m3()
+    m3.fit(X_train[features], y_train)
+    legacy = _legacy_m3_pipeline().fit(X_train[features], y_train)
+    np.testing.assert_allclose(m3.predict(X_test[features]), legacy.predict(X_test[features]),
+                               rtol=0, atol=1e-9)
+
+
+def test_m3_test_rmse_unchanged(data_split):
+    X_train, X_test, y_train, y_test = data_split
+    features, m3 = make_m3()
+    m3.fit(X_train[features], y_train)
+    rmse = float(np.sqrt(np.mean((y_test - m3.predict(X_test[features])) ** 2)))
+    assert rmse == pytest.approx(1.3394317, abs=1e-6)  # value recorded before the refactor
+
+
+@pytest.fixture(scope="module")
+def fitted_m4(data_split):
+    X_train, _, y_train, _ = data_split
+    features, m4 = make_m4()
+    return features, m4.fit(X_train[features], y_train)
+
+
+def test_m4_predicts_l_per_100_km(fitted_m4, data_split):
+    features, m4 = fitted_m4
+    _, X_test, _, y_test = data_split
+    pred = m4.predict(X_test[features])
+    assert pred.shape == (len(X_test),)
+    assert (pred > 0).all()
+    assert abs(pred.mean() - y_test.mean()) < 1.0  # L/100 km scale, not log scale
+
+
+def test_m4_matches_notebook_06_test_rmse(fitted_m4, data_split):
+    features, m4 = fitted_m4
+    _, X_test, _, y_test = data_split
+    rmse = float(np.sqrt(np.mean((y_test - m4.predict(X_test[features])) ** 2)))
+    assert rmse == pytest.approx(1.3135, abs=5e-5)
+
+
+def test_m4_is_m2_features_with_log_target(fitted_m4, data_split):
+    features, m4 = fitted_m4
+    X_train, _, y_train, _ = data_split
+    assert features == list(BASE_FEATURES)
+    inner = m4.regressor_
+    assert inner[:-1].get_feature_names_out().shape[0] + 1 == 18
+    # the inner model is fitted on log(y): its raw output exponentiates to m4.predict
+    raw = inner.predict(X_train[features].head(5))
+    np.testing.assert_allclose(np.exp(raw), m4.predict(X_train[features].head(5)))
+
+
+def test_m4_joblib_round_trip(fitted_m4, data_split, tmp_path):
+    features, m4 = fitted_m4
+    _, X_test, _, _ = data_split
+    path = tmp_path / "m4.pkl"
+    joblib.dump(m4, path)
+    np.testing.assert_allclose(joblib.load(path).predict(X_test[features]), m4.predict(X_test[features]))
+
+
+def test_build_models_registers_all_five():
+    assert list(build_models()) == ["M1", "M2", "M3", "M4", "M5"]
