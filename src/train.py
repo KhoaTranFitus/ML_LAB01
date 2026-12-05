@@ -2,15 +2,17 @@
 
 Run:  python -m src.train
 """
+import numpy as np
 import pandas as pd
-from sklearn.compose import ColumnTransformer
+from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
 
 from src import config
 from src.common import load_raw, preprocess, split, evaluate
-from src.model_pipelines import BASE_FEATURES, make_m2_pipeline, make_m5_pipeline
+from src.model_pipelines import (
+    BASE_FEATURES, build_base_preprocessor, make_m2_pipeline, make_m5_pipeline,
+)
 
 
 NUMERIC_M3 = ["engine_size_l", "gears", "model_year"]  # BASE without cylinders
@@ -33,13 +35,23 @@ def make_m2():
 def make_m3():
     """M3 (Trịnh Tấn Phát): comb_l100 ~ BASE without cylinders (17 columns including the intercept)."""
     features = NUMERIC_M3 + CATEGORICAL
-    pre = ColumnTransformer(
-        [("cat", OneHotEncoder(drop=REFERENCE, handle_unknown="ignore", sparse_output=False),
-          CATEGORICAL)],
-        remainder="passthrough",
-        verbose_feature_names_out=False,
+    pipeline = Pipeline([
+        ("preprocess", build_base_preprocessor(numeric=NUMERIC_M3)),
+        ("model", LinearRegression()),
+    ])
+    return features, pipeline
+
+
+def make_m4():
+    """M4 (Lê Minh Đức): log(comb_l100) ~ BASE (18 columns including the intercept).
+
+    The M2 pipeline is wrapped in a TransformedTargetRegressor, so it is fitted on
+    log(comb_l100) while predict() already returns L/100 km (no manual np.exp needed).
+    """
+    model = TransformedTargetRegressor(
+        regressor=make_m2_pipeline(), func=np.log, inverse_func=np.exp
     )
-    return features, Pipeline([("prep", pre), ("lr", LinearRegression())])
+    return list(BASE_FEATURES), model
 
 
 def make_m5():
@@ -48,18 +60,21 @@ def make_m5():
 
 
 def build_models() -> dict:
-    """Return a dict {model name: (feature list, sklearn pipeline)}.
+    """Return a dict {model name: (feature list, estimator)}.
 
-    TODO: each owner adds their own model (design: docs/model_design.md).
+    Every estimator takes a DataFrame of the original features and returns L/100 km
+    from predict() (M4 wraps its log-target pipeline in a TransformedTargetRegressor).
+    Design: docs/model_design.md.
       BASE = engine_size_l, cylinders, gears, model_year
              + one-hot fuel_type, trans_type, vehicle_group
-      M1 – Trần Đình Khoa:    comb_l100 ~ engine_size_l (baseline)
-      M2 – Nguyễn Trung Hiếu: comb_l100 ~ BASE
-      M3 – Trịnh Tấn Phát:    comb_l100 ~ BASE without cylinders (multicollinearity check)
-      M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp before evaluate)
-      M5 – Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l × vehicle_group
+      M1 - Trần Đình Khoa:    comb_l100 ~ engine_size_l (baseline)
+      M2 - Nguyễn Trung Hiếu: comb_l100 ~ BASE
+      M3 - Trịnh Tấn Phát:    comb_l100 ~ BASE without cylinders
+      M4 - Lê Minh Đức:       log(comb_l100) ~ BASE
+      M5 - Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l x vehicle_group
     """
-    return {"M1": make_m1(), "M2": make_m2(), "M3": make_m3(), "M5": make_m5()}
+    return {"M1": make_m1(), "M2": make_m2(), "M3": make_m3(), "M4": make_m4(),
+            "M5": make_m5()}
 
 
 def main():
