@@ -1,9 +1,7 @@
 <!--
-Skeleton for report sections 1–2 (task R21, owner: Thông).
-Headings, tables, figures, numbers and bullet facts only. Every number comes from
-docs/data_and_eda.md, docs/decisions.md, data/DATA_SOURCE.md or results/cleaning_log.csv.
-Replace each "TODO (Thông)" marker with your own prose, then delete the bullet prompts
-you have covered. Image paths are relative to report/sections/.
+Report sections 1–2 (task R21, owner: Thông).
+Every number comes from docs/data_and_eda.md, docs/decisions.md, data/DATA_SOURCE.md or
+results/cleaning_log.csv. Image paths are relative to report/sections/.
 -->
 
 # 1. Problem and motivation
@@ -25,19 +23,16 @@ you have covered. Image paths are relative to report/sections/.
 | `trans_type` | categorical | A, AM, AS, AV, M |
 | `vehicle_group` | categorical | small_car, large_car, wagon, suv_small, suv_standard, pickup, van |
 
-> **TODO (Thông): write paragraph** — state the problem in your own words: what is predicted, from what, and why it is a regression task.
+This project predicts the combined fuel consumption of a light-duty vehicle, measured in litres per 100 km, from a small set of technical specifications that are known before the vehicle is ever tested: engine displacement, number of cylinders, number of gears, model year, fuel type, transmission type and vehicle group. Because the target is a continuous quantity, the task is a supervised regression problem. We deliberately restrict ourselves to ordinary least squares Linear Regression and compare five model specifications (M1–M5), each designed to test one hypothesis raised by the exploratory analysis, all trained and evaluated on the same train/test split so that their metrics are directly comparable.
 
 ## 1.2 Why this problem / practical value
 
-Bullet prompts (choose, expand in your own words; drop what you don't use):
+- Buyers comparing two vehicles can estimate consumption from specifications alone (the purpose of our app, section 6).
+- A prediction is possible for a configuration that has no published rating.
+- Linear Regression is interpretable: each coefficient is a change in L/100 km per unit of a feature (section 5).
+- Scope: values come from Canada's standard test procedure, not real-world driving (`data/DATA_SOURCE.md`).
 
-- Who would use a prediction of L/100 km from specs alone? (e.g. buyers comparing two vehicles → our app, section 6)
-- Estimating consumption for a configuration that has no published rating.
-- Which specifications matter most for consumption, and by how much (answered by the coefficients in section 5).
-- Linear Regression is interpretable: each coefficient is a change in L/100 km per unit of a feature.
-- Scope reminder: values come from Canada's standard test procedure, not real-world driving (`data/DATA_SOURCE.md`).
-
-> **TODO (Thông): write paragraph** — motivation and practical value.
+Fuel consumption is one of the main running costs of a vehicle and one of the figures buyers look at most when comparing models. Official ratings exist only for configurations that have actually been tested, so a model that estimates consumption from specifications alone is useful whenever a buyer wants to compare variants side by side or reason about a configuration that has no published rating; this is exactly the use case of the two-vehicle comparison app described in section 6. Beyond prediction, a linear model is transparent: each coefficient states how many L/100 km are added or saved by one unit of a specification, which lets us ask which specifications matter most and by how much. The scope of these conclusions is limited to the standardised test conditions used by NRCan, which do not reflect real-world driving.
 
 # 2. Data description
 
@@ -64,7 +59,7 @@ Facts:
 - The 2025 file does contain a `Model year` column, which is used (N2).
 - Model names are normalised so configurations can be matched across files: repeated whitespace collapsed, `é` → `e`, `Coup` → `Coupe`; 227 rows contain "Coupe" after merging (N3).
 
-> **TODO (Thông): write paragraph** — describe the source and why these years/files.
+The data are the official Fuel Consumption Ratings published by Natural Resources Canada on the Government of Canada open data portal under the Open Government Licence – Canada. NRCan distributes the ratings as one combined file for model years 2015–2024 and a separate file for 2025. Following the team decision to work with recent vehicles only (D1), we keep model years 2021–2025: 3,654 of the 10,060 rows of the combined file and all 701 rows of the 2025 file, for 4,355 rows and 15 columns after merging. The two files are not stored with the same text encoding (UTF-8 and Windows-1252), so the loader detects the encoding of each file and normalises model names, so that the same vehicle is spelled identically in both files and can be matched across years.
 
 ## 2.2 Variables
 
@@ -99,7 +94,7 @@ Derived features (step 7 of the cleaning pipeline, `src/features.py`):
 
 Other feature distributions after cleaning: `fuel_type` X (1,808), Z (2,259), D (108), E (53); `engine_size_l` 40 distinct values; `cylinders` 8 distinct values; `model_year` 5 distinct values.
 
-Vehicle-class → group mapping (for reference; you may move it to an appendix):
+Vehicle-class → group mapping:
 
 | Group | Original classes |
 |---|---|
@@ -111,7 +106,7 @@ Vehicle-class → group mapping (for reference; you may move it to an appendix):
 | pickup | pickup truck: small, pickup truck: standard |
 | van | minivan, van: passenger, special purpose vehicle |
 
-> **TODO (Thông): write paragraph** — explain the variables and the role split (feature / target / leakage / lookup).
+Each of the 15 raw columns plays one of four roles. `comb_l100` is the target. Four raw columns enter the models directly (`model_year`, `engine_size_l`, `cylinders`, `fuel_type`), and three more features are derived from text columns: the transmission code such as `AS8` is split into its type (`trans_type`) and its number of gears (`gears`), and the 15 detailed vehicle classes are grouped into 7 broader `vehicle_group`s so that each category has enough vehicles to estimate a coefficient. The original columns `make`, `model`, `vehicle_class` and `transmission` are kept in the cleaned file only to identify vehicles (for example in the app) and are not model inputs. The remaining six columns — city and highway consumption, consumption in mpg, CO₂ emissions and the two ratings — are removed because they leak the target (section 2.3.3).
 
 ## 2.3 Preprocessing
 
@@ -148,9 +143,7 @@ Output: `data/processed/fuel_clean.csv`, **4,228 rows × 13 columns**.
 
 ### 2.3.3 Dropped columns and why
 
-- **Leakage (6):** `city_l100`, `hwy_l100`, `comb_mpg`, `co2_gkm`, `co2_rating`, `smog_rating`.
-  - Prompt: each is measured from the same test as the target, or computed from it (combined = city + highway mix; mpg is a unit conversion; CO₂ and its ratings follow from fuel burned) — so they would not be available for an untested vehicle and would inflate R².
-  - After dropping them, 0 rows are identical on the remaining columns (cleaning log, step 8).
+- **Leakage (6):** `city_l100`, `hwy_l100`, `comb_mpg`, `co2_gkm`, `co2_rating`, `smog_rating`. They come from the same test as the target or are computed from it, so they are not available for an untested vehicle. After dropping them, 0 rows are identical on the remaining columns (cleaning log, step 8).
 - **Lookup-only (kept in the file, not model inputs):** `make`, `model`, `vehicle_class`, `transmission`. `split()` drops them together with the target.
 
 ### 2.3.4 Encoding and split
@@ -167,7 +160,7 @@ Output: `data/processed/fuel_clean.csv`, **4,228 rows × 13 columns**.
 - Train/test split: `test_size = 0.2`, `random_state = 42`, one shared split for all models → **3,382 train / 846 test** rows.
 - Cross-validation: 5-fold `KFold(shuffle=True, random_state=42)` on the training set only.
 
-> **TODO (Thông): write paragraph** — summarise preprocessing and justify the key choices (hybrids, leakage, encoding, reference levels).
+Preprocessing is implemented once in `preprocess()` and shared by every model, and each of its eight steps is logged with the decision that justifies it. The raw data turned out to be clean: there are no blank rows, no missing values in any feature or in the target, no exact duplicates and no invalid transmission codes, so the only step that removes rows is the hybrid filter (D3), which drops 127 vehicles whose model name contains "Hybrid" or "HEV". Hybrids are excluded because their consumption depends on an electric drivetrain that none of our features describe; keeping them would add large errors the models cannot explain. Ethanol (E85) vehicles make up 1.25% of the remaining rows, above the 1% threshold of D4, so they are kept. The most important removal is of columns rather than rows: the six columns that are measured in the same test as the target, or computed from it, would let a model "predict" consumption from consumption itself, giving an unrealistically high R² that would be useless for an untested vehicle. Categorical features are one-hot encoded inside each model's pipeline, dropping one reference level per variable (X, A and small_car) to avoid perfect collinearity with the intercept; for the same reason `is_cvt` is never used together with `trans_type`. Finally, all models share a single 80/20 split with a fixed random seed, giving 3,382 training and 846 test rows, and cross-validation is run only on the training set.
 
 ## 2.4 Exploratory data analysis
 
@@ -188,7 +181,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - Range 4.0–26.1; mean 11.22, median 11.0.
 - Right-skewed: skewness 0.749 → −0.158 after log (motivates M4).
 
-> **TODO (Thông): write commentary.**
+Combined consumption ranges from 4.0 to 26.1 L/100 km. Most vehicles lie close to the centre (median 11.0), but a long tail of high-consumption vehicles pulls the mean slightly above the median (11.22) and gives a skewness of 0.749. Taking the logarithm almost removes this asymmetry (skewness −0.158), which motivates testing a log-target model (M4).
 
 ### Figure 2.2 – Engine size vs. target
 
@@ -200,7 +193,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - Mean residual around the common line by fuel: X −0.40, Z +0.26, D −0.75, E +4.10.
 - Adding `engine_size_l²`: R² 0.6498 → 0.6560 (+0.0062), quadratic coefficient −0.109 (`02_eda.ipynb` §12.2).
 
-> **TODO (Thông): write commentary.**
+Engine size is the single strongest predictor of consumption: the correlation is 0.806 and a straight line alone explains about 65% of the variance, which is why it is the only feature of the baseline M1. The relationship is close to linear, since adding a squared term raises R² by only 0.0062. The panels show, however, that vehicles with the same engine size do not all sit on the same line: E85 vehicles lie on average 4.10 L/100 km above it and diesel vehicles 0.75 below, so fuel type shifts the level of consumption and must be included as a feature (M2).
 
 ### Figure 2.3 – Cylinders vs. target
 
@@ -212,7 +205,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - Median rises at every cylinder count: 7.8 (3 cylinders) → 26.1 (16).
 - Sparse levels: only 2 vehicles with 5 cylinders, 10 with 16.
 
-> **TODO (Thông): write commentary.**
+Consumption increases steadily with the number of cylinders: the median rises at every step, from 7.8 L/100 km for 3-cylinder engines to 26.1 for 16-cylinder ones, and the correlation (about 0.81) is as strong as that of engine size. Some levels are very rare, however (2 vehicles with 5 cylinders and 10 with 16), so estimates at the extremes rest on very few observations.
 
 ### Figure 2.4 – Vehicle group vs. target
 
@@ -222,7 +215,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 
 - Medians from 9.1 (`wagon`) to 13.0 (`suv_standard`): gap of 3.9 L/100 km.
 
-> **TODO (Thông): write commentary.**
+The seven vehicle groups differ clearly in consumption. Wagons have the lowest median (9.1 L/100 km) and standard SUVs the highest (13.0), a gap of 3.9 L/100 km. Since this difference is large compared with the overall spread of the target, vehicle group is included as a categorical feature in M2–M5.
 
 ### Figure 2.5 – Fuel type vs. target
 
@@ -234,7 +227,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - Counts: X 1,808, Z 2,259, D 108, E 53.
 - D occurs only at 2.8–3.0 L engines.
 
-> **TODO (Thông): write commentary.**
+Regular (X) and premium (Z) gasoline account for almost all vehicles, while diesel (108) and E85 (53) are rare. E85 vehicles stand out with a median of 18.1 L/100 km. Part of the raw differences between fuel types reflects which engines use them — diesel only appears with 2.8–3.0 L engines — so the residuals in Figure 2.2, which compare vehicles at the same engine size, are a better guide to the effect of fuel type than the raw medians.
 
 ### Figure 2.6 – Transmission vs. target
 
@@ -245,7 +238,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - AV median 7.7 vs. 10.9–11.9 for the other types.
 - Number of gears shows no steady trend.
 
-> **TODO (Thông): write commentary.**
+Continuously variable transmissions (AV) have a clearly lower median consumption (7.7 L/100 km) than all other types (10.9–11.9). The number of gears, in contrast, shows no steady trend; the lowest values at 0 and 1 gears are AV vehicles, so the effects of `gears` and of the AV category overlap and their coefficients should be read together.
 
 ### Figure 2.7 – Model year trend
 
@@ -256,7 +249,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - Yearly mean only varies between 11.09 and 11.32.
 - Exploratory coefficient −0.010 per year, p = 0.75.
 
-> **TODO (Thông): write commentary.**
+Average consumption is almost flat over the five model years, moving only between 11.09 and 11.32 L/100 km. The exploratory slope of −0.010 L/100 km per year is not statistically significant (p = 0.75), so model year is not expected to contribute much on its own; it is kept as a feature for consistency across models.
 
 ### Figure 2.8 – Engine size vs. cylinders
 
@@ -267,7 +260,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - r(`engine_size_l`, `cylinders`) = 0.918 → multicollinearity.
 - VIF 6.43 (`engine_size_l`) and 6.36 (`cylinders`).
 
-> **TODO (Thông): write commentary.**
+Engine size and number of cylinders are strongly related (r = 0.918): larger engines almost always have more cylinders. With VIF values of 6.43 and 6.36, the two coefficients will be hard to separate when both are in the model, so M3 removes `cylinders` to check whether it adds any information once engine size is known.
 
 ### Figure 2.9 – Correlation heatmap
 
@@ -278,7 +271,7 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - engine_size_l–target 0.806; cylinders–target ≈ 0.81; engine_size_l–cylinders 0.918.
 - VIF: `gears` 1.10, `model_year` 1.00 (vs. 6.43 / 6.36 above).
 
-> **TODO (Thông): write commentary.**
+The heatmap summarises the numeric relationships: engine size and cylinders are both strongly correlated with the target and with each other, whereas `gears` and `model_year` are almost independent of the other features (VIF 1.10 and 1.00). Multicollinearity is therefore confined to the engine-size/cylinders pair.
 
 ### Figure 2.10 – Engine-size slope by vehicle group
 
@@ -289,9 +282,9 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - Slope from 1.17 (`pickup`) to 1.94 (`small_car`) L/100 km per litre.
 - `van`: 1.01, but wide 95% CI (0.19–1.84); only 69 van rows.
 
-> **TODO (Thông): write commentary.**
+Fitting a separate line in each vehicle group shows that the effect of engine size is not the same everywhere: one extra litre adds 1.94 L/100 km for small cars but only 1.17 for pickups. The van slope (1.01) is very uncertain, with a 95% confidence interval from 0.19 to 1.84, because there are only 69 vans. These differences motivate M5, which adds an engine size × vehicle group interaction.
 
-> **TODO (Thông): write paragraph** — short EDA summary linking the findings to the model designs in section 3.
+**EDA summary.** Engine size is the dominant predictor and is roughly linear, which justifies the single-variable baseline M1. Vehicle group, fuel type and transmission type each shift the level of consumption, so all specifications are combined in M2. The strong correlation between engine size and cylinders motivates M3, the right skew of the target motivates the log model M4, and the different engine-size slopes across vehicle groups motivate the interaction model M5.
 
 ## 2.5 Limitations of the data
 
@@ -305,4 +298,4 @@ Note: coefficients and R² values in this section come from exploratory regressi
 - **Outliers kept (D6).** 36 rows (0.85%) with |standardised residual| > 3.
 - **Laboratory ratings.** Values come from Canada's standard test procedure and do not reflect real-world consumption.
 
-> **TODO (Thông): write paragraph** — discuss how these limitations affect the interpretation of the results.
+Several properties of the data limit how far the results can be generalised. Manufacturers often carry the same configuration over several model years, and two thirds of the rows belong to such repeated configurations; as a result, 57.7% of test rows have an almost identical twin in the training set, so the test metrics probably overstate how well the models would predict a genuinely new vehicle. The 4,228 rows also contain only 393 distinct feature combinations once the model year is ignored, meaning that vehicles which look identical to the model can still differ in consumption, an error no model built on these features can remove. The hybrid filter relies on the model name only, so some hybrids are probably still in the data and may appear as vehicles that consume much less than predicted. Finally, several categories are small (diesel, E85, vans, 5- and 16-cylinder engines), so their coefficients are estimated with low precision, and all figures describe laboratory test conditions rather than real-world driving.
