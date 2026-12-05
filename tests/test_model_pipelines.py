@@ -1,5 +1,6 @@
 import joblib
 import numpy as np
+import pandas as pd
 import pytest
 
 from src.common import get_feature_lists, load_raw, preprocess, split
@@ -10,8 +11,11 @@ from src.model_pipelines import (
     BASE_REFERENCE,
     build_base_preprocessor,
     make_m2_pipeline,
+    make_m5_pipeline,
 )
-from src.train import build_models, make_m2
+from src.train import build_models, make_m2, make_m5
+
+M5_INTERACTION_LEVELS = ["large_car", "pickup", "suv_small", "suv_standard", "van", "wagon"]
 
 
 @pytest.fixture(scope="module")
@@ -23,6 +27,12 @@ def data_split():
 def fitted_m2(data_split):
     X_train, _, y_train, _ = data_split
     return make_m2_pipeline().fit(X_train, y_train)
+
+
+@pytest.fixture(scope="module")
+def fitted_m5(data_split):
+    X_train, _, y_train, _ = data_split
+    return make_m5_pipeline().fit(X_train, y_train)
 
 
 def test_base_constants_match_common():
@@ -118,4 +128,71 @@ def test_make_m2_matches_base_pipeline(fitted_m2, data_split):
     pipeline.fit(X_train[features], y_train)
     np.testing.assert_array_equal(
         pipeline.predict(X_test[features]), fitted_m2.predict(X_test)
+    )
+
+
+def test_m5_encoding_is_m2_plus_interactions(fitted_m2, fitted_m5, data_split):
+    X_train = data_split[0]
+    preprocessor = fitted_m5.named_steps["preprocess"]
+    names = list(preprocessor.get_feature_names_out())
+    m2_names = list(fitted_m2.named_steps["preprocess"].get_feature_names_out())
+    interactions = [f"engine_size_l:vehicle_group_{level}" for level in M5_INTERACTION_LEVELS]
+    assert names == m2_names + interactions
+    assert preprocessor.transform(X_train).shape == (len(X_train), 23)
+    assert "engine_size_l:vehicle_group_small_car" not in names
+    assert "is_cvt" not in names
+
+
+def test_m5_interaction_values(fitted_m5, data_split):
+    X_train = data_split[0]
+    preprocessor = fitted_m5.named_steps["preprocess"]
+    encoded = pd.DataFrame(
+        preprocessor.transform(X_train),
+        columns=preprocessor.get_feature_names_out(), index=X_train.index,
+    )
+    for level in M5_INTERACTION_LEVELS:
+        expected = X_train["engine_size_l"].where(X_train["vehicle_group"] == level, 0.0)
+        np.testing.assert_array_equal(
+            encoded[f"engine_size_l:vehicle_group_{level}"], expected.to_numpy(dtype=float)
+        )
+    small_car = X_train["vehicle_group"] == "small_car"
+    interaction_cols = [f"engine_size_l:vehicle_group_{level}" for level in M5_INTERACTION_LEVELS]
+    assert (encoded.loc[small_car, interaction_cols] == 0).all().all()
+
+
+def test_m5_design_matrix_full_rank(fitted_m5, data_split):
+    X_train = data_split[0]
+    encoded = fitted_m5.named_steps["preprocess"].transform(X_train)
+    design = np.column_stack([np.ones(len(encoded)), encoded])
+    assert np.linalg.matrix_rank(design) == 24
+
+
+def test_m5_unknown_group_encodes_like_reference(fitted_m5, data_split):
+    row = data_split[1].iloc[[0]]
+    reference = row.assign(vehicle_group="small_car")
+    unknown = row.assign(vehicle_group="test_only_level")
+    preprocessor = fitted_m5.named_steps["preprocess"]
+    with pytest.warns(UserWarning, match="unknown categories"):
+        encoded_unknown = preprocessor.transform(unknown)
+    np.testing.assert_array_equal(encoded_unknown, preprocessor.transform(reference))
+
+
+def test_m5_joblib_round_trip(fitted_m5, data_split, tmp_path):
+    X_test = data_split[1]
+    path = tmp_path / "m5.joblib"
+    joblib.dump(fitted_m5, path)
+    restored = joblib.load(path)
+    predictions = restored.predict(X_test)
+    assert np.isfinite(predictions).all()
+    np.testing.assert_array_equal(predictions, fitted_m5.predict(X_test))
+
+
+def test_make_m5_registered(fitted_m5, data_split):
+    X_train, X_test, y_train, _ = data_split
+    assert "M5" in build_models()
+    features, pipeline = make_m5()
+    assert features == BASE_FEATURES
+    pipeline.fit(X_train[features], y_train)
+    np.testing.assert_array_equal(
+        pipeline.predict(X_test[features]), fitted_m5.predict(X_test)
     )

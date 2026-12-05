@@ -10,7 +10,7 @@ from sklearn.preprocessing import OneHotEncoder
 
 from src import config
 from src.common import load_raw, preprocess, split, evaluate
-from src.model_pipelines import BASE_FEATURES, make_m2_pipeline
+from src.model_pipelines import BASE_FEATURES, make_m2_pipeline, make_m5_pipeline
 
 
 NUMERIC_M3 = ["engine_size_l", "gears", "model_year"]  # BASE without cylinders
@@ -42,6 +42,11 @@ def make_m3():
     return features, Pipeline([("prep", pre), ("lr", LinearRegression())])
 
 
+def make_m5():
+    """M5 (Lại Minh Thông): comb_l100 ~ BASE + engine_size_l × vehicle_group (24 columns including the intercept)."""
+    return list(BASE_FEATURES), make_m5_pipeline()
+
+
 def build_models() -> dict:
     """Return a dict {model name: (feature list, sklearn pipeline)}.
 
@@ -54,7 +59,7 @@ def build_models() -> dict:
       M4 – Lê Minh Đức:       log(comb_l100) ~ BASE (np.exp before evaluate)
       M5 – Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l × vehicle_group
     """
-    return {"M1": make_m1(), "M2": make_m2(), "M3": make_m3()}
+    return {"M1": make_m1(), "M2": make_m2(), "M3": make_m3(), "M5": make_m5()}
 
 
 def main():
