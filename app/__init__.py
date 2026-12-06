@@ -1,0 +1,1 @@
+"""Fuel consumption comparison app."""
