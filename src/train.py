@@ -2,10 +2,13 @@
 
 Run:  python -m src.train
 """
+import joblib
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import GroupKFold, KFold, cross_val_score
 from sklearn.pipeline import Pipeline
 
 from src import config
@@ -18,6 +21,7 @@ from src.model_pipelines import (
 NUMERIC_M3 = ["engine_size_l", "gears", "model_year"]  # BASE without cylinders
 CATEGORICAL = ["fuel_type", "trans_type", "vehicle_group"]
 REFERENCE = ["X", "A", "small_car"]  # reference levels, in the same order as CATEGORICAL
+SELECTED_MODEL = "M5"  # Team selection from 08_comparison_interpretation.ipynb
 
 
 def make_m1():
@@ -73,22 +77,71 @@ def build_models() -> dict:
       M4 - Lê Minh Đức:       log(comb_l100) ~ BASE
       M5 - Lại Minh Thông:    comb_l100 ~ BASE + engine_size_l x vehicle_group
     """
-    return {"M1": make_m1(), "M2": make_m2(), "M3": make_m3(), "M4": make_m4(),
-            "M5": make_m5()}
+    return {
+        "M1": make_m1(),
+        "M2": make_m2(),
+        "M3": make_m3(),
+        "M4": make_m4(),
+        "M5": make_m5(),
+    }
 
 
 def main():
     df = preprocess(load_raw())
     X_train, X_test, y_train, y_test = split(df)
+    groups = (df.loc[X_train.index, "make"] + "|" + df.loc[X_train.index, "model"]).to_numpy()
+
+    kf = KFold(n_splits=config.CV_FOLDS, shuffle=True, random_state=config.RANDOM_STATE)
+    gkf = GroupKFold(n_splits=config.CV_FOLDS)
 
     rows = []
-    for name, model in build_models().items():
-        # TODO: fit, predict, convert back to L/100 km for log models, then evaluate
-        pass
+    fitted_models = {}
 
-    config.RESULTS_DIR.mkdir(exist_ok=True)
-    pd.DataFrame(rows).to_csv(config.RESULTS_DIR / "comparison.csv", index=False)
-    # TODO: save the best model: joblib.dump(model, config.MODELS_DIR / "best_model.pkl")
+    for name, (features, estimator) in build_models().items():
+        fitted = clone(estimator).fit(X_train[features], y_train)
+        fitted_models[name] = fitted
+
+        y_pred = fitted.predict(X_test[features])
+        metrics = evaluate(y_test, y_pred, name)
+
+        cv_scores = -cross_val_score(
+            clone(estimator),
+            X_train[features],
+            y_train,
+            cv=kf,
+            scoring="neg_root_mean_squared_error",
+        )
+        gkf_scores = -cross_val_score(
+            clone(estimator),
+            X_train[features],
+            y_train,
+            cv=gkf,
+            groups=groups,
+            scoring="neg_root_mean_squared_error",
+        )
+
+        inner = getattr(fitted, "regressor_", fitted)
+        n_columns = inner[:-1].transform(X_train[features].iloc[:1]).shape[1] + 1
+
+        metrics.update({
+            "CV_RMSE_mean": float(cv_scores.mean()),
+            "CV_RMSE_std": float(cv_scores.std(ddof=1)),
+            "Group_RMSE_mean": float(gkf_scores.mean()),
+            "Group_RMSE_std": float(gkf_scores.std(ddof=1)),
+            "columns": int(n_columns),
+            "selected": name == SELECTED_MODEL,
+        })
+        rows.append(metrics)
+
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    comparison_df = pd.DataFrame(rows)
+    comparison_df.round(6).to_csv(config.RESULTS_DIR / "comparison.csv", index=False)
+
+    config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    best_model = fitted_models[SELECTED_MODEL]
+    joblib.dump(best_model, config.MODELS_DIR / "best_model.pkl")
+    print(f"Saved {SELECTED_MODEL} to {config.MODELS_DIR / 'best_model.pkl'}")
+    print(f"Saved comparison table to {config.RESULTS_DIR / 'comparison.csv'}")
 
 
 if __name__ == "__main__":
