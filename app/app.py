@@ -144,22 +144,27 @@ def render_chart_engine_size(model, df, spec_a, spec_b):
         singletons = curves.transform_filter(alt.datum.segment == "solid").transform_joinaggregate(
             points="count()", groupby=["role"],
         ).transform_filter(alt.datum.points == 1).mark_point(filled=True, size=20)
+        # Only colour encodes `role` as a field: `legend=None` on another channel of the same field
+        # removes the merged "Vehicle" legend. B is drawn smaller and on top so both markers stay visible.
         markers = alt.Chart(alt.Data(values=marker_rows)).mark_point(
-            filled=True, stroke="white", opacity=1,
+            filled=True, stroke="white", opacity=1, shape="circle",
         ).encode(
             x=x, y=y, color=color,
-            shape=alt.Shape("role:N", legend=None, scale=alt.Scale(domain=["A", "B"], range=["circle", "circle"])),
-            size=alt.Size("role:N", legend=None, scale=alt.Scale(domain=["A", "B"], range=[160, 90])),
+            size=alt.condition(alt.datum.role == "A", alt.value(160), alt.value(90)),
             order="role:N",
             tooltip=[alt.Tooltip("role:N", title="Vehicle"), alt.Tooltip("label:N", title="Selection"),
                      alt.Tooltip("size:Q", title="Engine size (L)", format=".1f"),
                      alt.Tooltip("pred:Q", title=prediction_title, format=".1f")],
         )
         st.altair_chart((lines + singletons + markers).properties(width="container"))
+        basis = "number of cylinders" if by == "cylinders" else "vehicle group"
         st.caption("Slope of a line: how engine size affects consumption. Vertical gap between the lines: "
                    "difference due to the other specs (vehicle group, fuel, transmission, cylinders, gears, year). "
                    "Lines of different vehicle groups can have different slopes, so the gap may change with engine "
-                   "size. Horizontal gap between the markers: the difference caused by engine size.")
+                   "size. Horizontal gap between the markers: the difference caused by engine size. "
+                   f"Solid part of a line: engine sizes within the range seen in the data for the same {basis} "
+                   "(a dot if the data has only one size); dashed part: outside that range, where the model "
+                   "extrapolates.")
 
     with group_tab:
         groups = sorted(df["vehicle_group"].unique())
