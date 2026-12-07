@@ -176,7 +176,15 @@ def render_chart_engine_size(model, df, spec_a, spec_b):
 
 
 def render_model_error():
-    """R19 – error line + model info (§4.4). TODO(R19)."""
+    info = logic.model_info(st.cache_data(logic.load_metrics)())
+    st.write(f"Mean model error: ±{info.mae:.2f} L/100 km")
+    with st.expander("Model information", expanded=False):
+        st.write(info.name)
+        st.write(f"Test set R²: {info.r2:.3f}")
+        st.write(f"Test set RMSE: {info.rmse:.2f} L/100 km")
+        st.write(f"Test set MAE: {info.mae:.2f} L/100 km")
+        if info.group_rmse_mean is not None and info.group_rmse_std is not None:
+            st.write(f"GroupKFold RMSE: {info.group_rmse_mean:.2f} ± {info.group_rmse_std:.2f} L/100 km")
 
 
 st.set_page_config(page_title="Fuel Consumption Comparison", layout="wide")

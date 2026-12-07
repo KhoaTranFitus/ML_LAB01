@@ -13,6 +13,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import make_pipeline
 
 from app import logic
+from src import config
 from src.model_pipelines import BASE_FEATURES
 
 
@@ -23,6 +24,54 @@ KEY = ["engine_size_l", "cylinders", "transmission", "fuel_type", "vehicle_class
 @pytest.fixture(scope="module")
 def df():
     return logic.load_data()
+
+
+def test_model_info_matches_comparison_csv():
+    comparison = pd.read_csv(config.RESULTS_DIR / "comparison.csv")
+    expected, = comparison.loc[comparison["selected"].isin([True, "True"])].to_dict("records")
+    info = logic.model_info(logic.load_metrics())
+
+    assert info.code == expected["model"]
+    assert info.name == logic.MODEL_NAMES[expected["model"]]
+    assert info.mae == expected["MAE"]
+    assert info.rmse == expected["RMSE"]
+    assert info.r2 == expected["R2"]
+    for field, column in [
+        ("group_rmse_mean", "Group_RMSE_mean"), ("group_rmse_std", "Group_RMSE_std"),
+    ]:
+        value = expected.get(column)
+        assert getattr(info, field) == (None if pd.isna(value) else value)
+
+
+@pytest.mark.parametrize("group_values", [{}, {"Group_RMSE_mean": "", "Group_RMSE_std": " "}])
+def test_model_info_without_group_metrics(tmp_path, group_values):
+    path = tmp_path / "comparison.csv"
+    pd.DataFrame([dict(model="M1", MAE=1, RMSE=2, R2=0.5, selected=True, **group_values)]).to_csv(
+        path, index=False
+    )
+
+    info = logic.model_info(logic.load_metrics(path))
+
+    assert info.group_rmse_mean is None
+    assert info.group_rmse_std is None
+
+
+def test_model_info_accepts_string_flags_and_unknown_code():
+    metrics = pd.DataFrame([
+        dict(model="M1", MAE=1, RMSE=2, R2=0.5, selected="False"),
+        dict(model="M6", MAE=2, RMSE=3, R2=0.4, selected="True"),
+    ])
+
+    info = logic.model_info(metrics)
+
+    assert info.code == info.name == "M6"
+    assert (info.mae, info.rmse, info.r2) == (2, 3, 0.4)
+
+
+@pytest.mark.parametrize(("selected", "count"), [([False, False], 0), ([True, True], 2)])
+def test_model_info_requires_exactly_one_selected_model(selected, count):
+    with pytest.raises(ValueError, match=f"Expected exactly one selected model.*found {count}"):
+        logic.model_info(pd.DataFrame({"selected": selected}))
 
 
 def independent_default(rows, year):

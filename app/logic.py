@@ -30,6 +30,13 @@ class Variant(NamedTuple):
 
 
 FUEL_NAMES = {"X": "Regular gasoline", "Z": "Premium gasoline", "D": "Diesel", "E": "E85"}
+MODEL_NAMES = {
+    "M1": "M1 – Single-variable baseline",
+    "M2": "M2 – Full specification",
+    "M3": "M3 – Without cylinders",
+    "M4": "M4 – Log target",
+    "M5": "M5 – Engine size × vehicle group interaction",
+}
 _VARIANT = list(Variant._fields)
 _MODEL = config.ID_COLS
 
@@ -42,6 +49,48 @@ def load_data(path: str | Path = config.PROCESSED_FILE) -> pd.DataFrame:
 def load_model(path: str | Path = config.MODELS_DIR / "best_model.pkl") -> Pipeline:
     """Load the fitted pipeline after importing its custom transformers."""
     return joblib.load(path)
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    code: str
+    name: str
+    mae: float
+    rmse: float
+    r2: float
+    group_rmse_mean: float | None
+    group_rmse_std: float | None
+
+
+def load_metrics(path: str | Path = config.RESULTS_DIR / "comparison.csv") -> pd.DataFrame:
+    """Read the model comparison results."""
+    return pd.read_csv(path)
+
+
+def _optional_metric(value: object) -> float | None:
+    if pd.isna(value) or not str(value).strip():
+        return None
+    return float(value)
+
+
+def model_info(metrics: pd.DataFrame) -> ModelInfo:
+    """Return test and optional GroupKFold metrics for the selected model."""
+    flags = metrics.get("selected", pd.Series(False, index=metrics.index))
+    selected = metrics.loc[flags.isin([True, "True"])]
+    if len(selected) != 1:
+        raise ValueError(f"Expected exactly one selected model in comparison metrics, found {len(selected)}.")
+
+    row = selected.iloc[0]
+    code = row["model"]
+    return ModelInfo(
+        code=code,
+        name=MODEL_NAMES.get(code, code),
+        mae=float(row["MAE"]),
+        rmse=float(row["RMSE"]),
+        r2=float(row["R2"]),
+        group_rmse_mean=_optional_metric(row.get("Group_RMSE_mean")),
+        group_rmse_std=_optional_metric(row.get("Group_RMSE_std")),
+    )
 
 
 def makes(df: pd.DataFrame) -> list[str]:
