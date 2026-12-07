@@ -157,8 +157,9 @@ def render_chart_engine_size(model, df, spec_a, spec_b):
         )
         st.altair_chart((lines + singletons + markers).properties(width="container"))
         st.caption("Slope of a line: how engine size affects consumption. Vertical gap between the lines: "
-                   "the difference caused by vehicle group, fuel and transmission. Horizontal gap between the "
-                   "markers: the difference caused by engine size.")
+                   "difference due to the other specs (vehicle group, fuel, transmission, cylinders, gears, year). "
+                   "Lines of different vehicle groups can have different slopes, so the gap may change with engine "
+                   "size. Horizontal gap between the markers: the difference caused by engine size.")
 
     with group_tab:
         groups = sorted(df["vehicle_group"].unique())

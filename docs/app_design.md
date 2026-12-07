@@ -95,7 +95,7 @@ If the vehicle exists in the data and is not customised, add a small note below 
 - **Line A:** keep every specification of vehicle A, vary only the engine size, and call `model.predict()` for each value (step 0.1 L). **Line B:** the same for vehicle B.
 - **Two markers:** the actual position of vehicle A and vehicle B on their own lines.
 - **Solid / dashed:** engine sizes inside the [min, max] range of vehicles with the same cylinder count in the data are drawn solid; outside that range (a combination of engine size and cylinders not present in the data) they are dashed. If the main model does not use `cylinders` (M3), use the [min, max] engine-size range of the same `vehicle_group` instead.
-- Caption below the chart: *"Slope of a line: how engine size affects consumption. Vertical gap between the lines: the difference caused by vehicle group, fuel and transmission. Horizontal gap between the markers: the difference caused by engine size."*
+- Caption below the chart: *"Slope of a line: how engine size affects consumption. Vertical gap between the lines: difference due to the other specs (vehicle group, fuel, transmission, cylinders, gears, year). Lines of different vehicle groups can have different slopes, so the gap may change with engine size. Horizontal gap between the markers: the difference caused by engine size."*
 
 The chart does not read model coefficients; it only calls `predict()`, so it works with any main model (M1–M5).
 
