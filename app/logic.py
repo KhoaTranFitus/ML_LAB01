@@ -9,6 +9,7 @@ from typing import Iterable, NamedTuple
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,6 +164,77 @@ def predict(model: Pipeline, spec_or_df: VehicleSpec | pd.DataFrame) -> float | 
     frame = build_features(spec_or_df) if isinstance(spec_or_df, VehicleSpec) else spec_or_df
     values = model.predict(frame)
     return float(values[0]) if len(values) == 1 else values
+
+
+def _sweep_predictions(model, spec: VehicleSpec, column: str, values: list) -> float | np.ndarray:
+    if not values:
+        return np.array([], dtype=float)
+    frame = build_features(spec).reindex([0] * len(values)).assign(**{column: values})
+    return predict(model, frame)
+
+
+def engine_size_curve(model, spec: VehicleSpec, sizes: Iterable[float]) -> pd.DataFrame:
+    """Predict at each engine size using the vehicle's other effective specifications."""
+    sizes = list(sizes)
+    return pd.DataFrame({"size": sizes, "pred": _sweep_predictions(model, spec, "engine_size_l", sizes)})
+
+
+def range_key(model) -> str:
+    """Choose the catalogue grouping based on the fitted model's raw inputs."""
+    if isinstance(model, TransformedTargetRegressor):
+        model = model.regressor_
+    names = getattr(model, "feature_names_in_", None)
+    if names is not None:
+        return "cylinders" if "cylinders" in names else "vehicle_group"
+
+    for _, step in getattr(model, "steps", ()):
+        if isinstance(step, ColumnTransformer):
+            for _, transformer, columns in step.transformers_:
+                if transformer == "drop":
+                    continue
+                if isinstance(columns, str):
+                    columns = [columns]
+                if isinstance(columns, (list, tuple, np.ndarray, pd.Index)) and "cylinders" in columns:
+                    return "cylinders"
+    return "vehicle_group"
+
+
+def data_range(spec: VehicleSpec, df: pd.DataFrame, by: str = "cylinders") -> tuple[float, float] | None:
+    """Return the inclusive catalogue engine-size range for the effective specification."""
+    sizes = df.loc[df[by] == getattr(spec.effective, by), "engine_size_l"].dropna()
+    return None if sizes.empty else (float(sizes.min()), float(sizes.max()))
+
+
+def engine_size_segments(curve: pd.DataFrame, bounds: tuple[float, float] | None) -> pd.DataFrame:
+    """Mark inclusive range membership and share endpoints between adjacent segments."""
+    points = curve.sort_values("size", ignore_index=True)
+    if bounds is None or points.empty:
+        return points.assign(in_range=False, segment="outside")
+
+    lower, upper = bounds
+    sizes = points["size"]
+    # Insert off-grid boundaries on the plotted line without adding model predictions.
+    missing = sorted({lower, upper}.difference(sizes))
+    missing = [size for size in missing if sizes.iloc[0] < size < sizes.iloc[-1]]
+    if missing:
+        endpoints = pd.DataFrame({"size": missing, "pred": np.interp(missing, sizes, points["pred"])})
+        points = pd.concat([points, endpoints], ignore_index=True).sort_values("size")
+
+    sizes = points["size"]
+    points = points.assign(in_range=sizes.between(lower, upper))
+    segments = [points.loc[points["in_range"]].assign(segment="solid")]
+    if (sizes < lower).any():
+        segments.append(points.loc[sizes <= lower].assign(segment="below"))
+    if (sizes > upper).any():
+        segments.append(points.loc[sizes >= upper].assign(segment="above"))
+    return pd.concat(segments, ignore_index=True)
+
+
+def group_predictions(model, spec: VehicleSpec, groups: Iterable[str]) -> pd.DataFrame:
+    """Predict once per group using the vehicle's other effective specifications."""
+    groups = list(groups)
+    return pd.DataFrame({"vehicle_group": groups,
+                         "pred": _sweep_predictions(model, spec, "vehicle_group", groups)})
 
 
 def peer_defaults(df: pd.DataFrame) -> pd.DataFrame:

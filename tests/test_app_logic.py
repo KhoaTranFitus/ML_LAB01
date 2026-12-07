@@ -8,6 +8,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import make_pipeline
 
 from app import logic
 from src.model_pipelines import BASE_FEATURES
@@ -172,3 +175,100 @@ def test_raw_prediction_and_identical_chart(df):
     edited = spec.adjust(engine_size_l=7.0)
     custom_chart = logic.chart1_frame(edited, spec, logic.predict(model, edited), pred)
     assert pd.isna(custom_chart.loc[custom_chart.role == "A", "measured"].item())
+
+
+@pytest.fixture(scope="module")
+def model():
+    return logic.load_model()
+
+
+def test_engine_size_curve(df, model):
+    spec = logic.vehicle_spec(df, *SILVERADO).adjust(cylinders=8, fuel_type="E", engine_size_l=5.2)
+    sizes = np.round(np.arange(1.0, 8.01, 0.1), 1)
+    curve = logic.engine_size_curve(model, spec, sizes)
+
+    assert list(curve.columns) == ["size", "pred"]
+    assert len(curve) == 71
+    np.testing.assert_array_equal(curve["size"], sizes)
+    assert curve.loc[curve["size"] == spec.effective.engine_size_l, "pred"].item() == pytest.approx(
+        logic.predict(model, spec)
+    )
+    pd.testing.assert_frame_equal(curve, logic.engine_size_curve(model, spec.adjust(), sizes))
+    for size in (1.0, 8.0):
+        assert curve.loc[curve["size"] == size, "pred"].item() == pytest.approx(
+            logic.predict(model, spec.adjust(engine_size_l=size))
+        )
+
+
+@pytest.mark.parametrize("by", ["cylinders", "vehicle_group"])
+def test_data_range(df, by):
+    spec = logic.vehicle_spec(df, *SILVERADO).adjust(cylinders=4, vehicle_group="van")
+    sizes = df.loc[df[by] == getattr(spec.effective, by), "engine_size_l"]
+    assert logic.data_range(spec, df, by=by) == (sizes.min(), sizes.max())
+    custom = spec.adjust(cylinders=99, vehicle_group="unseen")
+    assert logic.data_range(custom, df, by=by) is None
+
+
+def test_range_key_saved_model(model):
+    assert logic.range_key(model) == "cylinders"
+
+
+@pytest.mark.parametrize(("columns", "expected"), [
+    (["engine_size_l"], "vehicle_group"),
+    (["engine_size_l", "cylinders"], "cylinders"),
+])
+def test_range_key_fitted_pipeline(columns, expected):
+    frame = pd.DataFrame({"engine_size_l": [1.0, 2.0, 3.0], "cylinders": [4, 4, 6]})[columns]
+    prep = ColumnTransformer([("inputs", "passthrough", columns)])
+    model = TransformedTargetRegressor(regressor=make_pipeline(prep, LinearRegression()))
+    model.fit(frame, [6.0, 8.0, 10.0])
+    assert logic.range_key(model) == expected
+
+    fitted_prep = model.regressor_.named_steps["columntransformer"]
+    del fitted_prep.feature_names_in_
+    assert logic.range_key(model) == expected
+
+
+@pytest.mark.parametrize(("bounds", "solid_sizes"), [
+    ((2.0, 3.0), [2.0, 3.0]),
+    ((2.0, 2.0), [2.0]),
+    ((2.25, 2.75), [2.25, 2.75]),
+    ((2.5, 2.5), [2.5]),
+])
+def test_engine_size_segments_join_at_inclusive_bounds(bounds, solid_sizes):
+    curve = pd.DataFrame({"size": [1.0, 2.0, 3.0, 4.0], "pred": [6.0, 8.0, 10.0, 12.0]})
+    points = logic.engine_size_segments(curve, bounds)
+    assert points["in_range"].equals(points["size"].between(*bounds))
+
+    solid = points[points.segment == "solid"]
+    below = points[points.segment == "below"]
+    above = points[points.segment == "above"]
+    assert solid["size"].tolist() == solid_sizes
+    assert below["size"].iloc[0] == 1.0
+    assert above["size"].iloc[-1] == 4.0
+    for dash_endpoint, solid_endpoint in [(below.iloc[-1], solid.iloc[0]), (above.iloc[0], solid.iloc[-1])]:
+        assert dash_endpoint["size"] == solid_endpoint["size"]
+        assert dash_endpoint["pred"] == solid_endpoint["pred"] == 2 * solid_endpoint["size"] + 4
+
+
+def test_engine_size_segments_without_matching_range():
+    curve = pd.DataFrame({"size": [1.0, 2.0], "pred": [6.0, 8.0]})
+    points = logic.engine_size_segments(curve, None)
+    assert not points.in_range.any()
+    assert points.segment.tolist() == ["outside", "outside"]
+    pd.testing.assert_frame_equal(points[["size", "pred"]], curve)
+
+
+def test_group_predictions(df, model):
+    spec = logic.vehicle_spec(df, *SILVERADO).adjust(vehicle_group="van")
+    groups = sorted(df.vehicle_group.unique())
+    predictions = logic.group_predictions(model, spec, groups)
+
+    assert list(predictions.columns) == ["vehicle_group", "pred"]
+    assert len(predictions) == 7
+    assert predictions.vehicle_group.tolist() == groups
+    expected = [logic.predict(model, spec.adjust(vehicle_group=group)) for group in groups]
+    assert predictions.pred.tolist() == pytest.approx(expected)
+    assert predictions.loc[predictions.vehicle_group == spec.effective.vehicle_group, "pred"].item() == pytest.approx(
+        logic.predict(model, spec)
+    )
