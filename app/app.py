@@ -116,11 +116,81 @@ def render_chart_vehicles(spec_a, spec_b, pred_a, pred_b):
 
 
 def render_chart_engine_size(model, df, spec_a, spec_b):
-    """R18 – chart ② (docs/app_design.md §4.2). TODO(R18)."""
+    """Plot engine-size trends for both vehicles and group predictions for A."""
+    st.subheader("② Trend by engine size")
+    engine_tab, group_tab = st.tabs(["By engine size", "By vehicle group"])
+    prediction_title = "Predicted consumption (L/100 km)"
+
+    with engine_tab:
+        sizes = [tenths / 10 for tenths in range(10, 81)]
+        by = logic.range_key(model)
+        curve_rows = []
+        marker_rows = []
+        for role, spec in [("A", spec_a), ("B", spec_b)]:
+            curve = logic.engine_size_curve(model, spec, sizes)
+            segments = logic.engine_size_segments(curve, logic.data_range(spec, df, by=by))
+            curve_rows.extend(segments.assign(role=role).to_dict("records"))
+            marker_rows.append({"role": role, "label": spec.label,
+                                "size": spec.effective.engine_size_l, "pred": logic.predict(model, spec)})
+
+        x = alt.X("size:Q", title="Engine size (L)", scale=alt.Scale(domain=[1, 8]))
+        y = alt.Y("pred:Q", title=prediction_title, scale=alt.Scale(zero=False))
+        color = alt.Color("role:N", title="Vehicle", scale=alt.Scale(domain=list(COLORS), range=list(COLORS.values())))
+        curves = alt.Chart(alt.Data(values=curve_rows)).encode(x=x, y=y, color=color)
+        lines = curves.mark_line().encode(
+            detail="segment:N", order="size:Q",
+            strokeDash=alt.condition(alt.datum.segment == "solid", alt.value([1, 0]), alt.value([5, 4])),
+        )
+        singletons = curves.transform_filter(alt.datum.segment == "solid").transform_joinaggregate(
+            points="count()", groupby=["role"],
+        ).transform_filter(alt.datum.points == 1).mark_point(filled=True, size=20)
+        # Only colour encodes `role` as a field: `legend=None` on another channel of the same field
+        # removes the merged "Vehicle" legend. B is drawn smaller and on top so both markers stay visible.
+        markers = alt.Chart(alt.Data(values=marker_rows)).mark_point(
+            filled=True, stroke="white", opacity=1, shape="circle",
+        ).encode(
+            x=x, y=y, color=color,
+            size=alt.condition(alt.datum.role == "A", alt.value(160), alt.value(90)),
+            order="role:N",
+            tooltip=[alt.Tooltip("role:N", title="Vehicle"), alt.Tooltip("label:N", title="Selection"),
+                     alt.Tooltip("size:Q", title="Engine size (L)", format=".1f"),
+                     alt.Tooltip("pred:Q", title=prediction_title, format=".1f")],
+        )
+        st.altair_chart((lines + singletons + markers).properties(width="container"))
+        basis = "number of cylinders" if by == "cylinders" else "vehicle group"
+        st.caption("Slope of a line: how engine size affects consumption. Vertical gap between the lines: "
+                   "difference due to the other specs (vehicle group, fuel, transmission, cylinders, gears, year). "
+                   "Lines of different vehicle groups can have different slopes, so the gap may change with engine "
+                   "size. Horizontal gap between the markers: the difference caused by engine size. "
+                   f"Solid part of a line: engine sizes within the range seen in the data for the same {basis} "
+                   "(a dot if the data has only one size); dashed part: outside that range, where the model "
+                   "extrapolates.")
+
+    with group_tab:
+        groups = sorted(df["vehicle_group"].unique())
+        predictions = logic.group_predictions(model, spec_a, groups)
+        predictions["label"] = predictions["vehicle_group"].map(lambda group: GROUP_NAMES.get(group, group))
+        bars = alt.Chart(predictions).mark_bar().encode(
+            y=alt.Y("label:N", title="Vehicle group", sort="ascending"),
+            x=alt.X("pred:Q", title=prediction_title),
+            color=alt.condition(alt.datum.vehicle_group == spec_a.effective.vehicle_group,
+                                alt.value(COLOR_A), alt.value("#D3D3D3")),
+            tooltip=[alt.Tooltip("label:N", title="Vehicle group"),
+                     alt.Tooltip("pred:Q", title=prediction_title, format=".1f")],
+        )
+        st.altair_chart(bars.properties(width="container", height=alt.Step(32)))
 
 
 def render_model_error():
-    """R19 – error line + model info (§4.4). TODO(R19)."""
+    info = logic.model_info(st.cache_data(logic.load_metrics)())
+    st.write(f"Mean model error: ±{info.mae:.2f} L/100 km")
+    with st.expander("Model information", expanded=False):
+        st.write(info.name)
+        st.write(f"Test set R²: {info.r2:.3f}")
+        st.write(f"Test set RMSE: {info.rmse:.2f} L/100 km")
+        st.write(f"Test set MAE: {info.mae:.2f} L/100 km")
+        if info.group_rmse_mean is not None and info.group_rmse_std is not None:
+            st.write(f"GroupKFold RMSE: {info.group_rmse_mean:.2f} ± {info.group_rmse_std:.2f} L/100 km")
 
 
 st.set_page_config(page_title="Fuel Consumption Comparison", layout="wide")
