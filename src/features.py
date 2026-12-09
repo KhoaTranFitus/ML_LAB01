@@ -82,11 +82,3 @@ def flag_hybrid(df: pd.DataFrame, col: str = "model") -> pd.DataFrame:
         out[col].str.contains(HYBRID_PATTERN, case=False, regex=True, na=False).astype(int)
     )
     return out
-
-
-def add_model_specific_features(df: pd.DataFrame, model_name: str) -> pd.DataFrame:
-    """Model-specific features (e.g. interaction terms for M5).
-
-    TODO: each owner adds a branch for their own model.
-    """
-    return df

@@ -25,7 +25,7 @@ Decisions fall into two groups:
 
 Six target-leakage columns are also removed: `city_l100`, `hwy_l100`, `comb_mpg`, `co2_gkm`, `co2_rating`, `smog_rating`. The result, `data/processed/fuel_clean.csv`, has 4,228 rows and 13 columns.
 
-## 2. Implementation decisions (N1–N14)
+## 2. Implementation decisions (N1–N15)
 
 | ID | Decision | Rationale | Rows / columns affected |
 |---|---|---|---|
@@ -43,12 +43,13 @@ Six target-leakage columns are also removed: `city_l100`, `hwy_l100`, `comb_mpg`
 | N12 | Figures 02 and 10 use one panel per group (grey background = all data) instead of overlaid colours. Panel 8 of figure 10 plots the slope with a 95% confidence interval. | Overlaying 4–7 colours on a scatter plot is hard to read. | 0 |
 | N13 | Commit the two raw CSV files and `fuel_clean.csv`. Do not commit `fuel_merged.csv`: it is only the two raw files concatenated, no code uses it, and `load_raw()` recreates it. | `.gitignore` does not block them; the raw files are about 0.9 MB. | The six leakage columns remain only in the raw files. |
 | N14 | Submit the `data/` folder inside `Group [Group-ID].zip` rather than a Google Drive link. | The assignment (section 4) allows a dataset folder; Drive is only for very large data, and this data is under 1 MB. An inaccessible link costs 50% of the grade. | 0 |
+| N15 | Do not extend D3. Suspected hybrids (N9) are kept in the data and reported as a limitation in the report. | Team decision (2026-12-09), resolves open question 1. | 0 rows changed; data and models unchanged. |
 
 ## 3. Open questions
 
 **Resolve early (they affect the model results):**
 
-1. **Suspected hybrids remain in the data (N9).** Rule D3 only catches "Hybrid" / "HEV" in the name. 75 rows still have suspicious names and 70 rows have city ≤ highway consumption (`02_eda.ipynb`, section 15). The second signal also flags some vehicles that do not look like hybrids by name, so it is not conclusive. The team should decide whether to extend D3; if so, everything must be re-run.
+1. **[Resolved 2026-12-09: N15, D3 not extended.]** **Suspected hybrids remain in the data (N9).** Rule D3 only catches "Hybrid" / "HEV" in the name. 75 rows still have suspicious names and 70 rows have city ≤ highway consumption (`02_eda.ipynb`, section 15). The second signal also flags some vehicles that do not look like hybrids by name, so it is not conclusive. The team should decide whether to extend D3; if so, everything must be re-run.
 2. **Configurations repeated across years (D5).** 57.7% of test rows share make, model, specification and target with a training row, and 33.5% of test rows match a training row on every feature (including year) and on the target. Test metrics may therefore be optimistic for entirely new vehicles. Suggestion: keep the shared `split()` and additionally report `GroupKFold` grouped by (`make`, `model`) for comparison.
 3. **Few distinct feature combinations.** Without `model_year`, the 4,228 rows contain only 393 distinct feature combinations. Many vehicles are identical as far as the model can see, and the error between them is variance the model cannot explain.
 
@@ -56,7 +57,7 @@ Six target-leakage columns are also removed: `city_l100`, `hwy_l100`, `comb_mpg`
 
 - N7: `AV1` is mapped to `gears = 1` (28 rows). Should every AV vehicle use `gears = 0` instead?
 - N8: invalid transmission codes cause the row to be dropped (currently none).
-- N9: the hybrid rule is not extended (question 1 above).
+- N9: the hybrid rule is not extended (question 1 above). **Confirmed by N15.**
 - N12: how figures 02 and 10 are laid out.
 - N13: CSV files are committed to git.
 - N14: the `data/` folder is submitted in the archive instead of a Drive link.

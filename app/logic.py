@@ -313,6 +313,46 @@ def merge_peers(peers_a: Iterable[VehicleSpec], peers_b: Iterable[VehicleSpec]) 
     return list({(p.make, p.model): p for p in [*peers_a, *peers_b]}.values())
 
 
+DEFAULT_PAIR = {"A": ("Toyota", "Corolla"), "B": ("Ford", "F-150 4X4")}  # both in fuel_clean.csv
+
+
+def default_make_model(df: pd.DataFrame, key: str) -> tuple[str, str] | None:
+    """Return the preset make and model for a selector, or None if the catalogue lacks it."""
+    make, model = DEFAULT_PAIR[key]
+    if ((df["make"] == make) & (df["model"] == model)).any():
+        return make, model
+    return None
+
+
+def unusual_specs(df: pd.DataFrame, spec: VehicleSpec) -> list[str]:
+    """Return human-readable warnings for spec combinations not seen in the catalogue."""
+    e = spec.effective
+    warnings = []
+    bounds = data_range(spec, df, by="cylinders")
+    if bounds is None:
+        warnings.append(f"No vehicle in the data has {e.cylinders} cylinders.")
+    elif not bounds[0] <= e.engine_size_l <= bounds[1]:
+        warnings.append(f"{e.cylinders}-cylinder engines in the data range from "
+                        f"{bounds[0]:.1f} to {bounds[1]:.1f} L.")
+    pairs = df[["trans_type", "gears"]].drop_duplicates()
+    if not ((pairs["trans_type"] == e.trans_type) & (pairs["gears"] == e.gears)).any():
+        seen = sorted(pairs.loc[pairs["trans_type"] == e.trans_type, "gears"].tolist())
+        warnings.append(f"Transmission {e.trans_type} with {e.gears} gears is not in the data "
+                        f"(seen: {seen}).")
+    return warnings
+
+
+def training_note(spec_a: VehicleSpec, spec_b: VehicleSpec) -> str | None:
+    """Name the selected vehicles that are uncustomised catalogue rows, if any."""
+    in_data = [key for key, spec in (("A", spec_a), ("B", spec_b)) if spec.measured is not None]
+    if not in_data:
+        return None
+    who = " and ".join(f"Vehicle {key}" for key in in_data)
+    verb = "are" if len(in_data) > 1 else "is"
+    return (f"{who} {verb} in the training data, so the prediction is usually close to "
+            "the measured value (◆). See Model information for overall accuracy.")
+
+
 def comparison_values(pred_a: float, pred_b: float) -> tuple[float, float | None]:
     """Return signed B minus A in L/100 km and as a percentage of A."""
     diff = pred_b - pred_a
