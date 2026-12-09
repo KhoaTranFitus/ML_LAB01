@@ -321,3 +321,49 @@ def test_group_predictions(df, model):
     assert predictions.loc[predictions.vehicle_group == spec.effective.vehicle_group, "pred"].item() == pytest.approx(
         logic.predict(model, spec)
     )
+
+
+def test_default_make_model(df):
+    assert logic.default_make_model(df, "A") == ("Toyota", "Corolla")
+    assert logic.default_make_model(df, "B") == ("Ford", "F-150 4X4")
+    other = df.loc[df.make != "Toyota"]
+    assert logic.default_make_model(other, "A") is None
+    assert logic.default_make_model(other, "B") == ("Ford", "F-150 4X4")
+
+
+def test_unusual_specs_silent_for_listed_variants(df):
+    for make, model, year in [SILVERADO, ("Toyota", "Corolla", 2021), ("Ford", "F-150 4X4", 2021)]:
+        for variant in logic.variants(df, make, model, year):
+            assert logic.unusual_specs(df, logic.vehicle_spec(df, make, model, year, variant)) == []
+
+
+def test_unusual_specs_silent_for_whole_catalogue(df):
+    rows = df.drop_duplicates(["make", "model", "model_year", *KEY])
+    flagged = []
+    for row in rows.itertuples(index=False):
+        variant = logic.Variant(*(getattr(row, field) for field in KEY))
+        spec = logic.vehicle_spec(df, row.make, row.model, int(row.model_year), variant)
+        if logic.unusual_specs(df, spec):
+            flagged.append(spec.label)
+    assert flagged == []
+
+
+def test_unusual_specs_flags_impossible_combinations(df):
+    spec = logic.vehicle_spec(df, *SILVERADO)
+    engine = logic.unusual_specs(df, spec.adjust(cylinders=16, engine_size_l=1.0))
+    assert engine and "16-cylinder" in engine[0]
+    gearbox = logic.unusual_specs(df, spec.adjust(trans_type="M", gears=0))
+    assert gearbox == ["Transmission M with 0 gears is not in the data (seen: [5, 6, 7])."]
+    missing = logic.unusual_specs(df.loc[df.cylinders != 16], spec.adjust(cylinders=16))
+    assert missing[0] == "No vehicle in the data has 16 cylinders."
+
+
+def test_training_note(df):
+    spec = logic.vehicle_spec(df, *SILVERADO)
+    custom = spec.adjust(engine_size_l=7.0)
+    suffix = (" in the training data, so the prediction is usually close to the measured value (◆). "
+              "See Model information for overall accuracy.")
+    assert logic.training_note(spec, spec) == "Vehicle A and Vehicle B are" + suffix
+    assert logic.training_note(custom, spec) == "Vehicle B is" + suffix
+    assert logic.training_note(spec, custom) == "Vehicle A is" + suffix
+    assert logic.training_note(custom, custom) is None

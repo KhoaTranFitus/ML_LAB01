@@ -41,8 +41,13 @@ def vehicle_selector(key, column):
     with column:
         st.markdown(f'<h3 style="color:{COLORS[key]}">Vehicle {key}</h3>', unsafe_allow_html=True)
         makes = logic.makes(df)
-        make = st.selectbox("Make", makes, index=int(key == "B" and len(makes) > 1), key=f"{key}-make")
-        model = st.selectbox("Model", logic.models_of(df, make), key=f"{key}-{make}-model")
+        preset = logic.default_make_model(df, key)
+        make_index = makes.index(preset[0]) if preset else int(key == "B" and len(makes) > 1)
+        make = st.selectbox("Make", makes, index=make_index, placeholder="Type to search…", key=f"{key}-make")
+        models = logic.models_of(df, make)
+        model_index = models.index(preset[1]) if preset and make == preset[0] else 0
+        model = st.selectbox("Model", models, index=model_index, placeholder="Type to search…",
+                             key=f"{key}-{make}-model")
         years = logic.years_of(df, make, model)
         year = st.selectbox("Year", years, index=len(years) - 1, disabled=len(years) == 1,
                             key=f"{key}-{make}-{model}-year")
@@ -77,6 +82,9 @@ def vehicle_selector(key, column):
                                  lambda code: f"{logic.FUEL_NAMES[code]} ({code})"),
                 vehicle_group=choose("Vehicle group", list(GROUP_NAMES), base.vehicle_group, GROUP_NAMES.get),
             )
+        if spec.customised:
+            for msg in logic.unusual_specs(df, spec):
+                st.warning(msg + " The prediction is an extrapolation.", icon="⚠️")
     st.session_state[f"vehicle_{key}"] = spec
     return spec
 
@@ -110,9 +118,9 @@ def render_chart_vehicles(spec_a, spec_b, pred_a, pred_b):
     )
     st.altair_chart((bars + values + markers).properties(width="container", height=alt.Step(32)))
     st.caption("Solid bars: model prediction. ◆: measured. Grey bars: measured values of vehicles in the same group.")
-    if spec_a.measured is not None or spec_b.measured is not None:
-        st.caption("This vehicle is in the training data, so the prediction is usually close to the measured value; "
-                   "see Model information for the model's overall accuracy.")
+    note = logic.training_note(spec_a, spec_b)
+    if note:
+        st.caption(note)
 
 
 def render_chart_engine_size(model, df, spec_a, spec_b):
@@ -158,27 +166,38 @@ def render_chart_engine_size(model, df, spec_a, spec_b):
         )
         st.altair_chart((lines + singletons + markers).properties(width="container"))
         basis = "number of cylinders" if by == "cylinders" else "vehicle group"
-        st.caption("Slope of a line: how engine size affects consumption. Vertical gap between the lines: "
-                   "difference due to the other specs (vehicle group, fuel, transmission, cylinders, gears, year). "
-                   "Lines of different vehicle groups can have different slopes, so the gap may change with engine "
-                   "size. Horizontal gap between the markers: the difference caused by engine size. "
-                   f"Solid part of a line: engine sizes within the range seen in the data for the same {basis} "
-                   "(a dot if the data has only one size); dashed part: outside that range, where the model "
-                   "extrapolates.")
+        st.caption("Each line: predicted consumption as engine size changes, other specs fixed. "
+                   "Solid = within data range, dashed = extrapolation.")
+        with st.expander("How to read this chart"):
+            st.markdown(
+                "- **Slope**: how much consumption rises per extra litre of engine size.\n"
+                "- **Vertical gap between lines**: difference caused by the other specs "
+                "(vehicle group, fuel, transmission, cylinders, gears, year). With M5 each vehicle "
+                "group has its own slope, so the gap can change along the axis.\n"
+                "- **Horizontal gap between markers**: difference caused by engine size.\n"
+                f"- **Solid part**: engine sizes seen in the data for the same {basis} "
+                "(a dot if only one size exists); **dashed part**: the model extrapolates."
+            )
 
     with group_tab:
         groups = sorted(df["vehicle_group"].unique())
         predictions = logic.group_predictions(model, spec_a, groups)
         predictions["label"] = predictions["vehicle_group"].map(lambda group: GROUP_NAMES.get(group, group))
-        bars = alt.Chart(predictions).mark_bar().encode(
-            y=alt.Y("label:N", title="Vehicle group", sort="ascending"),
+        base = alt.Chart(predictions).encode(
+            y=alt.Y("label:N", title="Vehicle group", sort="x"),
             x=alt.X("pred:Q", title=prediction_title),
+        )
+        bars = base.mark_bar().encode(
             color=alt.condition(alt.datum.vehicle_group == spec_a.effective.vehicle_group,
                                 alt.value(COLOR_A), alt.value("#D3D3D3")),
             tooltip=[alt.Tooltip("label:N", title="Vehicle group"),
                      alt.Tooltip("pred:Q", title=prediction_title, format=".1f")],
         )
-        st.altair_chart(bars.properties(width="container", height=alt.Step(32)))
+        values = base.mark_text(align="left", dx=4, color="#222222").encode(
+            text=alt.Text("pred:Q", format=".1f"),
+        )
+        st.altair_chart((bars + values).properties(width="container", height=alt.Step(32)))
+        st.caption("Vehicle A's specs with only the vehicle group changed. Highlighted bar: A's actual group.")
 
 
 def render_model_error():
@@ -203,6 +222,12 @@ spec_b = vehicle_selector("B", right)
 with middle:
     st.subheader("① Comparison by vehicle")
     pred_a, pred_b = logic.predict(model, spec_a), logic.predict(model, spec_b)
+    diff, _ = logic.comparison_values(pred_a, pred_b)
+    diff = round(diff, 1) + 0.0  # avoid showing "-0.0"
+    m_a, m_b = st.columns(2)
+    m_a.metric(":blue[Vehicle A]", f"{pred_a:.1f} L/100 km", help=spec_a.label)
+    m_b.metric(":orange[Vehicle B]", f"{pred_b:.1f} L/100 km", help=spec_b.label,
+               delta=f"{diff:+.1f} L/100 km vs A", delta_color="inverse" if diff else "off")
     st.write(logic.comparison_sentence(pred_a, pred_b))
     render_chart_vehicles(spec_a, spec_b, pred_a, pred_b)
     render_chart_engine_size(model, df, spec_a, spec_b)
