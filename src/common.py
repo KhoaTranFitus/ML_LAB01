@@ -1,7 +1,5 @@
 """Shared helpers for the whole team. Every model MUST use these functions
 so that results are comparable.
-
-Owner: [Name]
 """
 import io
 import sys

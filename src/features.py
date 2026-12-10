@@ -1,6 +1,4 @@
 """Feature construction and transformation helpers.
-
-Owner: [Name]
 """
 import numpy as np
 import pandas as pd
