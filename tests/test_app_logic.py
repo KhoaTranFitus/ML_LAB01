@@ -361,9 +361,8 @@ def test_unusual_specs_flags_impossible_combinations(df):
 def test_training_note(df):
     spec = logic.vehicle_spec(df, *SILVERADO)
     custom = spec.adjust(engine_size_l=7.0)
-    suffix = (" in the training data, so the prediction is usually close to the measured value (◆). "
-              "See Model information for overall accuracy.")
-    assert logic.training_note(spec, spec) == "Vehicle A and Vehicle B are" + suffix
-    assert logic.training_note(custom, spec) == "Vehicle B is" + suffix
-    assert logic.training_note(spec, custom) == "Vehicle A is" + suffix
+    suffix = " a measured value (◆) in the dataset. See Model information for overall accuracy."
+    assert logic.training_note(spec, spec) == "Vehicle A and Vehicle B have" + suffix
+    assert logic.training_note(custom, spec) == "Vehicle B has" + suffix
+    assert logic.training_note(spec, custom) == "Vehicle A has" + suffix
     assert logic.training_note(custom, custom) is None
