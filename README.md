@@ -1,6 +1,6 @@
 # Lab 01 – Predicting Car Fuel Consumption with Linear Regression
 
-**Group:** [Group ID]
+**Group:** 12
 
 | Member | Student ID |
 |---|---|
@@ -52,8 +52,7 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 │   ├── 03_model_M1.ipynb … 07_model_M5.ipynb
 │   └── 08_comparison_interpretation.ipynb
 ├── report/
-│   ├── report_outline.md
-│   └── figures/
+│   └── figures/                 # Figures used in the report
 ├── results/
 │   ├── cleaning_log.csv         # Row counts after each cleaning step
 │   ├── comparison.csv           # Metrics of all models (written by src/train.py)
@@ -101,4 +100,3 @@ Notebooks are meant to be run in order (`01` → `08`) from the `notebooks/` dir
 | [`docs/data_and_eda.md`](docs/data_and_eda.md) | Cleaning pipeline, features, key EDA findings |
 | [`docs/model_design.md`](docs/model_design.md) | Model specifications, notebook requirements, team assignment |
 | [`docs/app_design.md`](docs/app_design.md) | Streamlit app design |
-| [`report/report_outline.md`](report/report_outline.md) | Report outline |

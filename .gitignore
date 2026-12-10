@@ -8,8 +8,8 @@ venv/
 # Jupyter
 .ipynb_checkpoints/
 
-# Dữ liệu nhỏ (< 1 MB) nên được commit và nộp kèm (xem data/DATA_SOURCE.md)
-# Chỉ bỏ comment 2 dòng dưới nếu sau này dữ liệu quá lớn để đưa lên GitHub
+# Small data (< 1 MB) is committed and submitted with the code (see data/DATA_SOURCE.md)
+# Uncomment the two lines below only if the data becomes too large for GitHub
 # data/raw/*.csv
 # data/processed/*.csv
 
@@ -23,8 +23,9 @@ Thumbs.db
 # Pytest
 .pytest_cache/
 
-# phan cong
-.xlsx
+# Task assignment spreadsheets and local tooling
+*.xlsx
 misc/
 openspec/
 .claude/
+*.mp4

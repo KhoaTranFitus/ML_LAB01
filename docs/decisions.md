@@ -45,25 +45,25 @@ Six target-leakage columns are also removed: `city_l100`, `hwy_l100`, `comb_mpg`
 | N14 | Submit the `data/` folder inside `Group [Group-ID].zip` rather than a Google Drive link. | The assignment (section 4) allows a dataset folder; Drive is only for very large data, and this data is under 1 MB. An inaccessible link costs 50% of the grade. | 0 |
 | N15 | Do not extend D3. Suspected hybrids (N9) are kept in the data and reported as a limitation in the report. | Team decision (2026-12-09), resolves open question 1. | 0 rows changed; data and models unchanged. |
 
-## 3. Open questions
+## 3. Resolved questions
 
-**Resolve early (they affect the model results):**
+All questions raised during cleaning and modelling are closed (2026-12-11).
 
-1. **[Resolved 2026-12-09: N15, D3 not extended.]** **Suspected hybrids remain in the data (N9).** Rule D3 only catches "Hybrid" / "HEV" in the name. 75 rows still have suspicious names and 70 rows have city ≤ highway consumption (`02_eda.ipynb`, section 15). The second signal also flags some vehicles that do not look like hybrids by name, so it is not conclusive. The team should decide whether to extend D3; if so, everything must be re-run.
-2. **Configurations repeated across years (D5).** 57.7% of test rows share make, model, specification and target with a training row, and 33.5% of test rows match a training row on every feature (including year) and on the target. Test metrics may therefore be optimistic for entirely new vehicles. Suggestion: keep the shared `split()` and additionally report `GroupKFold` grouped by (`make`, `model`) for comparison.
-3. **Few distinct feature combinations.** Without `model_year`, the 4,228 rows contain only 393 distinct feature combinations. Many vehicles are identical as far as the model can see, and the error between them is variance the model cannot explain.
+1. **Suspected hybrids remain in the data (N9).** Rule D3 only catches "Hybrid" / "HEV" in the name; 75 rows still have suspicious names and 70 rows have city ≤ highway consumption (`02_eda.ipynb`, section 15). **Resolved by N15:** D3 is not extended; the remaining suspected hybrids are a limitation stated in the report.
+2. **Configurations repeated across years (D5).** 57.7% of test rows share make, model, specification and target with a training row, and 33.5% match a training row on every feature (including year) and on the target, so test metrics may be optimistic for entirely new vehicles. **Resolved:** the shared `split()` is kept and `GroupKFold` grouped by (`make`, `model`) is reported for every model (`src/train.py`, `08_comparison_interpretation.ipynb`).
+3. **Few distinct feature combinations.** Without `model_year`, the 4,228 rows contain only 393 distinct feature combinations, so part of the error is variance the model cannot explain. **Resolved:** kept as a known limitation; no change to the data or models.
 
-**Implementation decisions awaiting confirmation:**
+**Implementation decisions confirmed by the team (2026-12-11):**
 
-- N7: `AV1` is mapped to `gears = 1` (28 rows). Should every AV vehicle use `gears = 0` instead?
+- N7: `AV1` is mapped to `gears = 1` (28 rows), as D9 specifies.
 - N8: invalid transmission codes cause the row to be dropped (currently none).
-- N9: the hybrid rule is not extended (question 1 above). **Confirmed by N15.**
-- N12: how figures 02 and 10 are laid out.
-- N13: CSV files are committed to git.
+- N9: the hybrid rule is not extended (N15).
+- N12: figures 02 and 10 use one panel per group.
+- N13: the raw CSV files and `fuel_clean.csv` are committed to git.
 - N14: the `data/` folder is submitted in the archive instead of a Drive link.
 
 ## 4. Submission checklist
 
-1. Fill in the Group ID in `README.md` and in the archive name.
+1. Fill in the Group ID in `README.md` (done: Group 12) and in the archive name.
 2. Re-run all notebooks and write the commentary in your own words: the assignment (section 1) allows AI only as a reference, and over-reliance can cost up to 50% of the grade.
 3. If a GitHub link is submitted instead of the code folder, check that the repository opens in a private browser window (a broken link costs 50% of the grade).
