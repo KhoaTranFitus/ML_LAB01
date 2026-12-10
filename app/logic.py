@@ -348,9 +348,9 @@ def training_note(spec_a: VehicleSpec, spec_b: VehicleSpec) -> str | None:
     if not in_data:
         return None
     who = " and ".join(f"Vehicle {key}" for key in in_data)
-    verb = "are" if len(in_data) > 1 else "is"
-    return (f"{who} {verb} in the training data, so the prediction is usually close to "
-            "the measured value (◆). See Model information for overall accuracy.")
+    verb = "have" if len(in_data) > 1 else "has"
+    return (f"{who} {verb} a measured value (◆) in the dataset. "
+            "See Model information for overall accuracy.")
 
 
 def comparison_values(pred_a: float, pred_b: float) -> tuple[float, float | None]:
