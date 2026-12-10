@@ -87,7 +87,7 @@ Horizontal bar chart, one row per vehicle, axis in L/100 km.
 
 Above the chart, a comparison sentence based on the predictions: *"B uses 2.3 L/100 km more than A (+26%)"*.
 
-If the vehicle exists in the data and is not customised, add a small note below the chart: *"This vehicle is in the training data, so the prediction is usually close to the measured value; see Model information for the model's overall accuracy."*
+If a selected vehicle exists in the data and is not customised, add a small note below the chart naming it: *"Vehicle A has a measured value (◆) in the dataset. See Model information for overall accuracy."* (or *"Vehicle B has …"* / *"Vehicle A and Vehicle B have …"*).
 
 ### 4.2 Chart ② – Trend by engine size (how a feature affects the prediction)
 
