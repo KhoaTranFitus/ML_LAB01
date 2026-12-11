@@ -68,7 +68,7 @@ def build_models() -> dict:
 
     Every estimator takes a DataFrame of the original features and returns L/100 km
     from predict() (M4 wraps its log-target pipeline in a TransformedTargetRegressor).
-    Design: docs/model_design.md.
+    Design: report.pdf, section 3.
       BASE = engine_size_l, cylinders, gears, model_year
              + one-hot fuel_type, trans_type, vehicle_group
       M1 - Trần Đình Khoa:    comb_l100 ~ engine_size_l (baseline)

@@ -38,9 +38,9 @@ NUMERIC_COLS = [
 ]
 TEXT_COLS = ["make", "model", "vehicle_class", "transmission", "fuel_type"]
 ENCODINGS = ["utf-8", "utf-8-sig", "cp1252", "latin-1"]
-MISSING_THRESHOLD = 0.01    # D11
-RARE_FUELS = ["E", "N"]     # D4
-RARE_FUEL_THRESHOLD = 0.01  # D4
+MISSING_THRESHOLD = 0.01    # drop rows if < 1% are missing, otherwise impute
+RARE_FUELS = ["E", "N"]     # rare fuel types checked against the threshold
+RARE_FUEL_THRESHOLD = 0.01  # drop a rare fuel type if it has < 1% of rows
 
 
 def _say(*args) -> None:
@@ -151,7 +151,7 @@ def preprocess(df: pd.DataFrame, save: bool = True, return_log: bool = False):
     df = df[df[config.TARGET].notna()].copy()
     record("2. Coerce numeric types, drop rows missing target", "-", n, df)
 
-    # 3. Missing feature values (D11)
+    # 3. Missing feature values
     n = len(df)
     notes = []
     feature_cols = ["vehicle_class", "engine_size_l", "cylinders", "transmission", "fuel_type"]
@@ -170,12 +170,12 @@ def preprocess(df: pd.DataFrame, save: bool = True, return_log: bool = False):
     record("3. Missing feature values", "D11", n, df,
            "; ".join(notes) or "no missing values")
 
-    # 4. Fully duplicated rows (D5)
+    # 4. Fully duplicated rows
     n = len(df)
     df = df.drop_duplicates().copy()
     record("4. Remove fully duplicated rows", "D5", n, df)
 
-    # 5. Xe hybrid (D3)
+    # 5. Hybrid vehicles (model name contains "hybrid" or "HEV")
     n = len(df)
     df = features.flag_hybrid(df)
     removed = df.loc[df["is_hybrid"] == 1, ["model_year", "make", "model"]]
@@ -184,7 +184,7 @@ def preprocess(df: pd.DataFrame, save: bool = True, return_log: bool = False):
     df = df[df["is_hybrid"] == 0].drop(columns="is_hybrid")
     record("5. Drop hybrid vehicles", "D3", n, df, "examples: " + "; ".join(examples))
 
-    # 6. Rare fuel types E / N (D4); shares are computed after step 5
+    # 6. Rare fuel types E / N; shares are computed after step 5
     n = len(df)
     shares = {f: float((df["fuel_type"] == f).mean()) for f in RARE_FUELS}
     counts = {f: int((df["fuel_type"] == f).sum()) for f in RARE_FUELS}
@@ -196,7 +196,7 @@ def preprocess(df: pd.DataFrame, save: bool = True, return_log: bool = False):
     df = df[~df["fuel_type"].isin([f for f in RARE_FUELS if shares[f] < RARE_FUEL_THRESHOLD])].copy()
     record("6. Filter fuel types E / N", "D4", n, df, "; ".join(notes))
 
-    # 7. Transmission and vehicle groups (D9, D10)
+    # 7. Transmission and vehicle groups
     n = len(df)
     df = features.parse_transmission(df)
     bad = df.loc[df["trans_type"].isna(), "transmission"]

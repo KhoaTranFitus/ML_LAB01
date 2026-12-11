@@ -28,7 +28,7 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 | M4 | `log(comb_l100) ~ BASE` | Does a multiplicative relationship fit better? |
 | M5 | `comb_l100 ~ BASE + engine_size_l × vehicle_group` | Does the engine-size effect differ by vehicle group? |
 
-`BASE` = engine size, cylinders, gears, model year, plus one-hot fuel type, transmission type and vehicle group. Details: [`docs/model_design.md`](docs/model_design.md).
+`BASE` = engine size, cylinders, gears, model year, plus one-hot fuel type, transmission type and vehicle group. Details: `report.pdf`, section 3.
 
 ## Repository Structure
 
@@ -44,7 +44,6 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 │   ├── DATA_SOURCE.md           # Provenance and submission notes
 │   ├── raw/                     # Original CSV files (never edited)
 │   └── processed/               # Merged and cleaned data (fuel_clean.csv)
-├── docs/                        # Project documentation (see docs/README.md)
 ├── models/                      # Trained models (.pkl)
 ├── notebooks/
 │   ├── 01_data_description.ipynb
@@ -92,11 +91,4 @@ pytest -q
 
 Notebooks are meant to be run in order (`01` → `08`) from the `notebooks/` directory.
 
-## Documentation
-
-| Document | Contents |
-|---|---|
-| [`docs/decisions.md`](docs/decisions.md) | Project decisions, open questions, submission checklist |
-| [`docs/data_and_eda.md`](docs/data_and_eda.md) | Cleaning pipeline, features, key EDA findings |
-| [`docs/model_design.md`](docs/model_design.md) | Model specifications, notebook requirements, team assignment |
-| [`docs/app_design.md`](docs/app_design.md) | Streamlit app design |
+The full write-up (data, model design, evaluation, application) is in `report.pdf`.
