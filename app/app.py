@@ -202,7 +202,7 @@ def render_chart_engine_size(model, df, spec_a, spec_b):
 
 def render_model_error():
     info = logic.model_info(st.cache_data(logic.load_metrics)())
-    st.write(f"Mean model error: ±{info.mae:.2f} L/100 km")
+    st.write(f"Test MAE: {info.mae:.2f} L/100 km")
     with st.expander("Model information", expanded=False):
         st.write(info.name)
         st.write(f"Test set R²: {info.r2:.3f}")

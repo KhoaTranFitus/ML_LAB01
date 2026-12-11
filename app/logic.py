@@ -362,7 +362,7 @@ def comparison_values(pred_a: float, pred_b: float) -> tuple[float, float | None
 def comparison_sentence(pred_a: float, pred_b: float) -> str:
     diff, percent = comparison_values(pred_a, pred_b)
     if round(diff, 1) == 0:
-        return "A and B use the same amount of fuel."
+        return "A and B have approximately equal predicted consumption."
     direction = "more" if diff > 0 else "less"
     suffix = f" ({percent:+.0f}%)" if percent is not None else ""
     return f"B uses {abs(diff):.1f} L/100 km {direction} than A{suffix}"

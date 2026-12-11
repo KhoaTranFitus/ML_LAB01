@@ -69,6 +69,7 @@ The notebooks in `notebooks/` provide the data exploration, individual model ana
 ## Submission Files
 
 - [IEEE-style report (PDF)](report.pdf)
+- [Video presentation](https://drive.google.com/file/d/19USQr3fJ-4HwPStzuyfYCL0OZig2-vxF/view)
 - Data, trained model, source code, and analysis notebooks are included in this repository.
 
 ## Repository Structure

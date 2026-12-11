@@ -84,8 +84,8 @@ def independent_default(rows, year):
 @pytest.mark.parametrize(("a", "b", "sentence", "percent"), [
     (8, 10, "B uses 2.0 L/100 km more than A (+25%)", 25),
     (10, 8, "B uses 2.0 L/100 km less than A (-20%)", -20),
-    (9, 9, "A and B use the same amount of fuel.", 0),
-    (10, 10.04, "A and B use the same amount of fuel.", 0.4),
+    (9, 9, "A and B have approximately equal predicted consumption.", 0),
+    (10, 10.04, "A and B have approximately equal predicted consumption.", 0.4),
 ])
 def test_comparison(a, b, sentence, percent):
     assert logic.comparison_sentence(a, b) == sentence
@@ -213,7 +213,7 @@ def test_raw_prediction_and_identical_chart(df):
     assert isinstance(pred, float) and np.isfinite(pred) and 3 < pred < 30
     assert logic.predict(model, features) == pred
     np.testing.assert_allclose(logic.predict(model, pd.concat([features, features])), [pred, pred])
-    assert "same" in logic.comparison_sentence(pred, pred)
+    assert "approximately equal" in logic.comparison_sentence(pred, pred)
     peers = logic.peer_vehicles(df, spec, {(spec.make, spec.model)})
     chart = logic.chart1_frame(spec, spec, pred, pred, peers, peers)
     assert chart.consumption.is_monotonic_increasing and chart.label.is_unique
