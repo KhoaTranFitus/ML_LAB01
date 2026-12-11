@@ -13,9 +13,6 @@ venv/
 # data/raw/*.csv
 # data/processed/*.csv
 
-# Video
-video/*.mp4
-
 # OS
 .DS_Store
 Thumbs.db
@@ -23,9 +20,8 @@ Thumbs.db
 # Pytest
 .pytest_cache/
 
-# Task assignment spreadsheets and local tooling
+# Task assignment spreadsheets and local files
 *.xlsx
 misc/
 openspec/
-.claude/
 *.mp4
