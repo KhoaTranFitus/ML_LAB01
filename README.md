@@ -1,75 +1,50 @@
-# Lab 01 – Predicting Car Fuel Consumption with Linear Regression
+# Lab 01 — Predicting Car Fuel Consumption
 
-**Group:** 12
+- **Course:** CSC14005 — Introduction to Machine Learning
+- **Group:** 12
+- **Institution:** Faculty of Information Technology, University of Science, VNU-HCM
 
-| Member | Student ID |
-|---|---|
+## Team
+
+| Student | Student ID |
+|---|---:|
 | Trần Đình Khoa | 24127426 |
 | Nguyễn Trung Hiếu | 24127370 |
 | Trịnh Tấn Phát | 24127485 |
 | Lê Minh Đức | 24127025 |
 | Lại Minh Thông | 24127127 |
 
-## Overview
+## Project Summary
 
-This project predicts a car's combined fuel consumption (`Combined (L/100 km)`) from its technical specifications: engine size, number of cylinders, transmission, fuel type, vehicle class and model year. It compares five Linear Regression models (M1–M5), selects the best one, and serves it through a Streamlit app that compares two vehicles side by side.
+This project estimates a vehicle's combined fuel consumption in litres per 100 kilometres (L/100 km) from specifications available before testing: engine size, cylinder count, gear count, model year, fuel type, transmission type, and vehicle segment. Five ordinary least-squares regression models compare the contribution of these inputs and test whether the effect of engine size differs between vehicle segments.
+
+The selected model, M5, includes an engine-size-by-segment interaction. On the shared test set it achieves an RMSE of 1.195 L/100 km and an R² of 0.816. Its cross-validation RMSE is 1.237 ± 0.043 L/100 km under five-fold validation and 1.257 ± 0.062 L/100 km under make/model-grouped validation. Predictions describe NRCan's standard test ratings and are intended for comparison between vehicles; they are not estimates of an individual driver's real-world fuel use.
 
 ## Data
 
-Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), model years 2021–2025: 4,355 raw rows, 4,228 after cleaning. Provenance, licence and download link: [`data/DATA_SOURCE.md`](data/DATA_SOURCE.md).
+The project uses Natural Resources Canada's *Fuel Consumption Ratings* for model years 2021–2025. The merged source contains 4,355 rows; after preprocessing, 4,228 vehicles remain. The target is combined consumption (`comb_l100`). The preprocessing removes vehicles whose names contain “Hybrid” or “HEV”; the available fields do not reliably identify every hybrid configuration. Transmission and vehicle segment features are derived from catalogue fields, and columns that leak target information are removed.
+
+The original CSV files are included in `data/raw/`; the cleaned dataset is in `data/processed/fuel_clean.csv`. Source, licence, and file details are documented in [`data/DATA_SOURCE.md`](data/DATA_SOURCE.md). The dataset is published under the [Open Government Licence – Canada](https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64).
 
 ## Models
 
-| ID | Formula | Question |
+| Model | Design | Purpose |
 |---|---|---|
-| M1 | `comb_l100 ~ engine_size_l` | How far does engine size alone go? |
-| M2 | `comb_l100 ~ BASE` | What do the other specifications add? |
-| M3 | `comb_l100 ~ BASE − cylinders` | Does `cylinders` add information beyond engine size? |
-| M4 | `log(comb_l100) ~ BASE` | Does a multiplicative relationship fit better? |
-| M5 | `comb_l100 ~ BASE + engine_size_l × vehicle_group` | Does the engine-size effect differ by vehicle group? |
+| M1 | Engine size only | Establish a single-feature baseline |
+| M2 | Full set of seven specifications | Measure the value of the other vehicle attributes |
+| M3 | M2 without cylinder count | Test whether cylinders add information beyond engine size |
+| M4 | M2 with a log-transformed target | Compare multiplicative and additive effects |
+| M5 | M2 with engine-size-by-segment interactions | Allow the engine-size slope to vary by vehicle segment |
 
-`BASE` = engine size, cylinders, gears, model year, plus one-hot fuel type, transmission type and vehicle group. Details: `report.pdf`, section 3.
+All models use the same preprocessing, an 80/20 train/test split (random state 42), and five-fold cross-validation on the training set. Grouped cross-validation keeps rows for a make/model together to assess performance on vehicle models not seen during training. Detailed methods and results are in the [report](report.pdf).
 
-## Repository Structure
+## Application
 
-```
-.
-├── README.md
-├── report.pdf                   # Final report
-├── requirements.txt
-├── pytest.ini
-├── app/
-│   ├── app.py                   # Streamlit app
-│   └── logic.py                 # Vehicle selection, model inputs and comparison data
-├── data/
-│   ├── DATA_SOURCE.md           # Provenance and submission notes
-│   ├── raw/                     # Original CSV files (never edited)
-│   └── processed/               # Merged and cleaned data (fuel_clean.csv)
-├── models/                      # Trained models (.pkl)
-├── notebooks/
-│   ├── 01_data_description.ipynb
-│   ├── 02_eda.ipynb
-│   ├── 03_model_M1.ipynb … 07_model_M5.ipynb
-│   └── 08_comparison_interpretation.ipynb
-├── report/
-│   └── figures/                 # Figures used in the report
-├── results/
-│   ├── cleaning_log.csv         # Row counts after each cleaning step
-│   ├── comparison.csv           # Metrics of all models (written by src/train.py)
-│   ├── model_selection.csv      # Comparison table and selected model (written by notebook 08)
-│   └── figures/
-├── src/
-│   ├── config.py                # Paths and constants
-│   ├── features.py              # Transmission parsing, vehicle-class grouping, hybrid flag
-│   ├── common.py                # load / preprocess / split / evaluate shared by all models
-│   ├── model_pipelines.py       # BASE preprocessing and the M2 / M5 pipelines
-│   └── train.py                 # Trains every model, saves the comparison table and best model
-└── tests/
-```
+The Streamlit app compares two catalogue vehicles, allows users to adjust specifications, and shows model predictions alongside available ratings. It also displays predicted consumption trends by engine size and vehicle segment.
 
-## Getting Started
+## Reproducibility
 
-Requires Python 3.10 or later (developed on 3.13).
+Use Python 3.10 or later. The saved model was created with scikit-learn 1.9.1; the dependency range is specified in `requirements.txt`.
 
 ```bash
 python -m venv .venv
@@ -77,20 +52,32 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Run the pipeline from the repository root:
+The included processed data and saved model are sufficient to launch the app:
 
 ```bash
-# 1. Make sure the two raw CSV files are in data/raw/ (see data/DATA_SOURCE.md)
-# 2. Train and compare all models
-python -m src.train
-
-# 3. Launch the app
 streamlit run app/app.py
-
-# Optional: run the tests
-pytest -q
 ```
 
-Notebooks are meant to be run in order (`01` → `08`) from the `notebooks/` directory.
+To retrain the five models and regenerate the comparison results:
 
-The full write-up (data, model design, evaluation, application) is in `report.pdf`.
+```bash
+python -m src.train
+```
+
+The notebooks in `notebooks/` provide the data exploration, individual model analysis, and final comparison.
+
+## Submission Files
+
+- [IEEE-style report (PDF)](report.pdf)
+- Data, trained model, source code, and analysis notebooks are included in this repository.
+
+## Repository Structure
+
+```text
+app/                 Streamlit application
+data/                Raw and processed fuel-consumption data
+models/              Saved selected model
+notebooks/           EDA, model analysis, and comparison
+results/             Cleaning log, model metrics, and result figures
+src/                 Shared preprocessing and training pipeline
+```
