@@ -29,4 +29,4 @@ The raw data is under 1 MB, so the `data/` folder is **submitted inside the arch
 
 - Values are measured under Canada's standard test procedure and do not reflect real-world consumption.
 - The following columns are **not** used as features because they leak information about the target: City, Highway, Combined (mpg), CO2 emissions, CO2 rating, Smog rating.
-- Cleaning rules and their effect on row counts are documented in `docs/decisions.md` and `docs/data_and_eda.md`.
+- Cleaning rules and their effect on row counts are described in `report.pdf` (section 2.3) and recorded in `results/cleaning_log.csv`.

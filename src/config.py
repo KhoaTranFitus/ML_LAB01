@@ -16,7 +16,7 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
 
-# ---- Data (D1, D2) ----
+# ---- Data ----
 DATA_URL = "https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64"
 RAW_COMBINED_FILE = RAW_DIR / "my2015-2024-fuel-consumption-ratings.csv"
 RAW_2025_FILE = RAW_DIR / "my2025-fuel-consumption-ratings.csv"

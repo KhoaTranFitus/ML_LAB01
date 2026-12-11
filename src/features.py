@@ -18,7 +18,7 @@ VEHICLE_GROUPS = {
 }
 CLASS_TO_GROUP = {cls: group for group, classes in VEHICLE_GROUPS.items() for cls in classes}
 
-# Fallback rules (D10), checked in order: (keyword sets - all keywords of at least one set must be present, group)
+# Fallback rules for unmapped vehicle classes, checked in order: (keyword sets - all keywords of at least one set must be present, group)
 KEYWORD_RULES = [
     ([("suv", "small")], "suv_small"),
     ([("suv",)], "suv_standard"),
@@ -35,8 +35,8 @@ HYBRID_PATTERN = r"\bhybrid\b|\bhev\b"
 def parse_transmission(df: pd.DataFrame, col: str = "transmission") -> pd.DataFrame:
     """Split a transmission code (e.g. 'AS8', 'M6', 'AV') into 3 columns:
     - trans_type : A, AM, AS, AV, M
-    - gears      : number of gears; AV without a number -> 0 (D9)
-    - is_cvt     : 1 if AV, otherwise 0 (D9)
+    - gears      : number of gears; AV without a number -> 0
+    - is_cvt     : 1 if AV, otherwise 0
 
     Invalid codes (regex mismatch, unknown type, or missing gear count for a non-AV type)
     -> trans_type and gears are NA; preprocess() drops the row and records it in the log.
@@ -74,7 +74,7 @@ def group_vehicle_class(df: pd.DataFrame, col: str = "vehicle_class") -> pd.Data
 
 
 def flag_hybrid(df: pd.DataFrame, col: str = "model") -> pd.DataFrame:
-    """Add a temporary `is_hybrid` column = 1 if the model name contains 'hybrid' or 'HEV' (D3)."""
+    """Add a temporary `is_hybrid` column = 1 if the model name contains 'hybrid' or 'HEV'."""
     out = df.copy()
     out["is_hybrid"] = (
         out[col].str.contains(HYBRID_PATTERN, case=False, regex=True, na=False).astype(int)

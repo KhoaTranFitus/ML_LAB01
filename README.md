@@ -28,23 +28,23 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 | M4 | `log(comb_l100) ~ BASE` | Does a multiplicative relationship fit better? |
 | M5 | `comb_l100 ~ BASE + engine_size_l × vehicle_group` | Does the engine-size effect differ by vehicle group? |
 
-`BASE` = engine size, cylinders, gears, model year, plus one-hot fuel type, transmission type and vehicle group. Details: [`docs/model_design.md`](docs/model_design.md).
+`BASE` = engine size, cylinders, gears, model year, plus one-hot fuel type, transmission type and vehicle group. Details: `report.pdf`, section 3.
 
 ## Repository Structure
 
 ```
 .
 ├── README.md
+├── report.pdf                   # Final report
 ├── requirements.txt
 ├── pytest.ini
 ├── app/
 │   ├── app.py                   # Streamlit app
-│   └── assets/
+│   └── logic.py                 # Vehicle selection, model inputs and comparison data
 ├── data/
 │   ├── DATA_SOURCE.md           # Provenance and submission notes
 │   ├── raw/                     # Original CSV files (never edited)
 │   └── processed/               # Merged and cleaned data (fuel_clean.csv)
-├── docs/                        # Project documentation (see docs/README.md)
 ├── models/                      # Trained models (.pkl)
 ├── notebooks/
 │   ├── 01_data_description.ipynb
@@ -56,14 +56,15 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 ├── results/
 │   ├── cleaning_log.csv         # Row counts after each cleaning step
 │   ├── comparison.csv           # Metrics of all models (written by src/train.py)
+│   ├── model_selection.csv      # Comparison table and selected model (written by notebook 08)
 │   └── figures/
 ├── src/
 │   ├── config.py                # Paths and constants
 │   ├── features.py              # Transmission parsing, vehicle-class grouping, hybrid flag
 │   ├── common.py                # load / preprocess / split / evaluate shared by all models
+│   ├── model_pipelines.py       # BASE preprocessing and the M2 / M5 pipelines
 │   └── train.py                 # Trains every model, saves the comparison table and best model
-├── tests/
-└── video/                       # Demo video
+└── tests/
 ```
 
 ## Getting Started
@@ -92,11 +93,4 @@ pytest -q
 
 Notebooks are meant to be run in order (`01` → `08`) from the `notebooks/` directory.
 
-## Documentation
-
-| Document | Contents |
-|---|---|
-| [`docs/decisions.md`](docs/decisions.md) | Project decisions, open questions, submission checklist |
-| [`docs/data_and_eda.md`](docs/data_and_eda.md) | Cleaning pipeline, features, key EDA findings |
-| [`docs/model_design.md`](docs/model_design.md) | Model specifications, notebook requirements, team assignment |
-| [`docs/app_design.md`](docs/app_design.md) | Streamlit app design |
+The full write-up (data, model design, evaluation, application) is in `report.pdf`.
