@@ -38,8 +38,7 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 ├── requirements.txt
 ├── pytest.ini
 ├── app/
-│   ├── app.py                   # Streamlit app
-│   └── assets/
+│   └── app.py                   # Streamlit app
 ├── data/
 │   ├── DATA_SOURCE.md           # Provenance and submission notes
 │   ├── raw/                     # Original CSV files (never edited)
@@ -61,8 +60,7 @@ Fuel Consumption Ratings, Natural Resources Canada (Open Government Portal), mod
 │   ├── features.py              # Transmission parsing, vehicle-class grouping, hybrid flag
 │   ├── common.py                # load / preprocess / split / evaluate shared by all models
 │   └── train.py                 # Trains every model, saves the comparison table and best model
-├── tests/
-└── video/                       # Demo video
+└── tests/
 ```
 
 ## Getting Started
